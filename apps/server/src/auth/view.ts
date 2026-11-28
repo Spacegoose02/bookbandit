@@ -24,6 +24,9 @@ export function profileCard(db: Db, u: UserRow) {
     role: u.role,
     familyId: u.familyId,
     signIn: signInKind(u, ids),
+    /** Grown-ups: every way they can sign in, so the picker offers each one (a password and single sign-on can both work). */
+    password: u.role !== "kid" && !!u.secretHash && ids.some((i) => i.provider === "local"),
+    sso: u.role === "kid" ? u.kidSignInMethod === "google" && ids.some((i) => i.provider === "tinyauth") : ids.some((i) => i.provider === "tinyauth"),
   };
 }
 

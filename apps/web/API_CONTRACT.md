@@ -37,12 +37,12 @@ Web-side types: `apps/web/src/api/types.ts`. Shared types: `@bookbandit/shared`.
 Reflowable books (EPUB, AZW3, MOBI, FB2) and CBZ save `{ kind: "epub", cfi, percent }`.
 PDF opens in the browser's own viewer for now and doesn't report a position yet.
 | GET | `/api/auth/status` | ws/auth | `setupRequired, signedIn, device, google: {url} \| null, sso: {label, url} \| null, unlinkedEmail, limits`. Drives the sign-in screens. |
-| GET | `/api/auth/sso/start` → `/auth/sso/callback` | ws/auth | Single sign-on (OIDC) round trip; a plain link, not fetch. Lands on `/` signed in, or `/?sso_error=<code>`. With `?link=1` (signed-in grown-up) the email is linked to the current account instead and it lands on `/settings?sso_linked=1` or `/settings?sso_error=<code>`. Status gives `sso.linkUrl`. |
+| GET | `/api/auth/sso/start` → `/auth/sso/callback` | ws/auth | Single sign-on (OIDC) round trip; a plain link, not fetch. Lands on `/` signed in, or `/?sso_error=<code>`. With `?link=1` (signed-in grown-up) the email is linked to the current account instead and it lands on `/settings?sso_linked=1` or `/settings?sso_error=<code>`. Status gives `sso.linkUrl`. With `?for=<profile id>` (a grown-up's tile on "Who's reading?") the provider is asked to log in again (`prompt=login`) and anyone other than that person lands on `/?sso_error=someone_else`. |
 | GET / PUT / DELETE | `/api/admin/settings/sso` | ws/auth | Admin: single sign-on settings (`clientSecret` write-only: omit to keep, null to clear); returns `active`, `callbackUrl`, `fromEnv`. `POST …/sso/test { issuer }` checks discovery. |
 | DELETE | `/api/auth/sso/identities/:id` | ws/auth | Unlink one of your own Tinyauth emails; 400 if it's your last way to sign in, 403 for kids. |
 | POST | `/api/auth/setup` | ws/auth | First run only: `{ householdName, displayName, username, password, email? }`. |
 | POST | `/api/auth/login` | ws/auth | `{ username, password }` or `{ userId, password }` from the picker. Sets the `bb_session` cookie. |
-| GET | `/api/auth/profiles` | ws/auth | "Who's reading?" tiles; only on a paired tablet or when signed in. |
+| GET | `/api/auth/profiles` | ws/auth | "Who's reading?" tiles; only on a paired tablet or when signed in. Each has `signIn` plus `password` and `sso` flags, so a grown-up with both gets both. |
 | POST | `/api/auth/kid-sign-in` | ws/auth | `{ userId, pin }` or `{ userId, pictures }` (ids from `SIGN_IN_PICTURES`). |
 | POST | `/api/auth/sign-out` | ws/auth | Clears the session cookie; a paired tablet stays paired. |
 | POST | `/api/devices/claim` | ws/auth | `{ code, name? }`. Sets the `bb_device` cookie in a tablet's browser. |
