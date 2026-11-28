@@ -752,8 +752,11 @@ function GrownUpRow({
 }) {
   const action = useAction();
   const [password, setPassword] = useState("");
+  const [pwUsername, setPwUsername] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [showEmails, setShowEmails] = useState(false);
+  // Grown-ups added with only an email have no username yet; setting a password gives them one.
+  const hasUsername = user.identities.some((i) => i.provider === "local");
   const logins = user.identities.map((i) => (i.provider === "tinyauth" ? i.subject : `username ${i.subject}`)).join(", ");
   return (
     <li className={`bb-person${user.disabled ? " is-disabled" : ""}`}>
@@ -794,11 +797,9 @@ function GrownUpRow({
         <button className="bb-btn bb-btn-ghost" aria-expanded={showEmails} onClick={() => setShowEmails((s) => !s)}>
           Sign-in emails
         </button>
-        {user.identities.some((i) => i.provider === "local") && (
-          <button className="bb-btn bb-btn-ghost" onClick={() => setShowPw((s) => !s)}>
-            Reset password
-          </button>
-        )}
+        <button className="bb-btn bb-btn-ghost" aria-expanded={showPw} onClick={() => setShowPw((s) => !s)}>
+          {hasUsername ? "Reset password" : "Add a password"}
+        </button>
       </div>
       {showEmails && <SignInEmails user={user} others={others} onChange={onChange} />}
       {showPw && (
@@ -807,14 +808,28 @@ function GrownUpRow({
           onSubmit={(e) => {
             e.preventDefault();
             void action.run(async () => {
-              onChange(await adminApi.setSecret(user.id, { password }));
+              onChange(await adminApi.setSecret(user.id, hasUsername ? { password } : { password, username: pwUsername.trim().toLowerCase() }));
               setPassword("");
+              setPwUsername("");
               setShowPw(false);
             });
           }}
         >
+          {!hasUsername && (
+            <input
+              className="bb-input"
+              aria-label={`Username for ${user.displayName}`}
+              placeholder="Username"
+              autoComplete="off"
+              autoCapitalize="none"
+              pattern="[a-zA-Z0-9._\-]{2,40}"
+              value={pwUsername}
+              onChange={(e) => setPwUsername(e.target.value)}
+              required
+            />
+          )}
           <input className="bb-input" type="password" autoComplete="new-password" minLength={8} placeholder="New password (8+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button className="bb-btn" disabled={password.length < 8 || action.busy}>
+          <button className="bb-btn" disabled={password.length < 8 || (!hasUsername && pwUsername.trim().length < 2) || action.busy}>
             Set password
           </button>
         </form>

@@ -27,6 +27,10 @@ export interface Profile {
   avatar: string | null;
   role: Role;
   signIn: ProfileSignIn;
+  /** Grown-ups: has a username and password (older servers leave it out; `signIn` covers them). */
+  password?: boolean;
+  /** Has a sign-in email for single sign-on. */
+  sso?: boolean;
 }
 
 export interface SetupInput {

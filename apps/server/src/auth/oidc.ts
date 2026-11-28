@@ -60,7 +60,21 @@ const FLOW_COOKIE = "bb_sso";
 const FLOW_TTL_MS = 10 * 60_000;
 const CLOCK_SKEW_S = 120;
 
-export type SsoErrorCode = "expired" | "denied" | "provider" | "token" | "no_email" | "unlinked" | "disabled" | "device" | "setup" | "taken" | "link_signin";
+export type SsoErrorCode =
+  | "expired"
+  | "denied"
+  | "provider"
+  | "token"
+  | "no_email"
+  | "unlinked"
+  | "disabled"
+  | "device"
+  | "setup"
+  | "taken"
+  | "link_signin"
+  | "someone_else";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Discovery {
   issuer: string;
@@ -78,6 +92,12 @@ interface Flow {
   exp: number;
   /** Set when linking: the signed-in person who asked, who gets the email instead of a sign-in. */
   link?: string;
+  /**
+   * Set when started from a grown-up's tile on "Who's reading?": the person who should come back.
+   * The provider is asked to show its login (prompt=login), and if it still answers with someone
+   * else (say, a kid still signed in to Tinyauth in this browser) nobody is signed in.
+   */
+  want?: string;
   /** The redirect URI sent to the provider, sent again with the code. */
   ru: string;
 }
@@ -197,7 +217,7 @@ export async function ssoRoutes(app: FastifyInstance, opts: SsoOptions) {
   /** Grown-ups (admins included) may link their own sign-ins; kids never change their own (rule 2). */
   const canLinkSelf = (req: FastifyRequest) => !!req.reader && req.reader.role !== "kid";
 
-  app.get<{ Querystring: { link?: string } }>(SSO_START_PATH, async (req, reply) => {
+  app.get<{ Querystring: { link?: string; for?: string } }>(SSO_START_PATH, async (req, reply) => {
     const sso = opts.getSso();
     if (!sso) throw httpError(404, "Single sign-on isn't set up");
     const linking = req.query.link === "1";
@@ -215,6 +235,7 @@ export async function ssoRoutes(app: FastifyInstance, opts: SsoOptions) {
       exp: now() + FLOW_TTL_MS,
       ru: `${sso.publicUrl ?? requestOrigin(req, opts.trustedProxies)}${SSO_CALLBACK_PATH}`,
       ...(linking ? { link: req.reader!.userId } : {}),
+      ...(!linking && req.query.for && UUID.test(req.query.for) ? { want: req.query.for.toLowerCase() } : {}),
     };
     const url = new URL(d.authorization_endpoint);
     url.search = new URLSearchParams({
@@ -226,6 +247,9 @@ export async function ssoRoutes(app: FastifyInstance, opts: SsoOptions) {
       nonce: flow.nonce,
       code_challenge: b64url(createHash("sha256").update(flow.verifier).digest()),
       code_challenge_method: "S256",
+      // Picking a grown-up on a shared browser: ask the provider who this is instead of reusing
+      // whoever signed in to it last.
+      ...(flow.want ? { prompt: "login" } : {}),
     }).toString();
     reply.header("set-cookie", cookie(FLOW_COOKIE, sessions.seal(flow), FLOW_TTL_MS, secure(req)));
     return reply.redirect(url.toString(), 302);
@@ -325,6 +349,7 @@ export async function ssoRoutes(app: FastifyInstance, opts: SsoOptions) {
       u = created;
     }
     if (u.disabled) return fail(reply, req, "disabled");
+    if (flow.want && flow.want !== u.id) return fail(reply, req, "someone_else", `asked for ${flow.want}, ${sso.label} answered for ${u.id}`);
     if (req.device?.userId && req.device.userId !== u.id) return fail(reply, req, "device");
 
     const { token, expiresAt } = sessions.issue({ u: u.id, h: u.householdId, d: req.device?.id ?? null, m: "sso" });

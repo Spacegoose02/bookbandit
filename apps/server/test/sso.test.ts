@@ -450,3 +450,85 @@ describe("single sign-on set up in Admin → Connections", () => {
     expect(bad.json().ok).toBe(false);
   });
 });
+
+describe("grown-ups signing in from Who's reading?", () => {
+  /** A round trip started from a grown-up's tile (`for=`), with `email` as whoever the provider says came back. */
+  async function signInFor(p: ReturnType<typeof provider>, forId: string, email: string) {
+    const start = await f.app.inject({ method: "GET", url: `/api/auth/sso/start?for=${forId}` });
+    expect(start.statusCode).toBe(302);
+    const to = new URL(start.headers.location as string);
+    expect(to.searchParams.get("prompt")).toBe("login");
+    p.state.nonce = to.searchParams.get("nonce")!;
+    p.state.email = email;
+    const flow = cookieOf(start.headers["set-cookie"], "bb_sso")!;
+    return f.app.inject({ method: "GET", url: `/auth/sso/callback?code=abc&state=${to.searchParams.get("state")}`, headers: { cookie: flow } });
+  }
+
+  it("asks the provider to log in again and signs the picked grown-up in", async () => {
+    const p = provider();
+    f = await family({ sso: { fetchImpl: p.fetchImpl } }, ENV);
+    const res = await signInFor(p, f.ids.adult, "aunt@example.com");
+    expect(res.headers.location).toBe("/");
+    expect((await whoAmI(res))?.id).toBe(f.ids.adult);
+  });
+
+  it("signs nobody in when the provider answers for someone else, like a kid still signed in", async () => {
+    const p = provider();
+    f = await family({ sso: { fetchImpl: p.fetchImpl } }, ENV);
+    const res = await signInFor(p, f.ids.parent, "emma@example.com");
+    expect(res.statusCode).toBe(303);
+    expect(res.headers.location).toBe("/?sso_error=someone_else");
+    expect(cookieOf(res.headers["set-cookie"], "bb_session")).toBeUndefined();
+  });
+
+  it("doesn't ask again on the plain sign-in button", async () => {
+    const p = provider();
+    f = await family({ sso: { fetchImpl: p.fetchImpl } }, ENV);
+    const start = await f.app.inject({ method: "GET", url: "/api/auth/sso/start?for=not-a-uuid" });
+    expect(new URL(start.headers.location as string).searchParams.get("prompt")).toBeNull();
+  });
+
+  it("lists both ways a grown-up can sign in on the picker", async () => {
+    f = await family({}, ENV);
+    const h = f.as("admin");
+    const set = await f.app.inject({ method: "PUT", url: `/api/users/${f.ids.adult}/secret`, headers: h, payload: { password: "aunt-password", username: "aunt" } });
+    expect(set.statusCode).toBe(200);
+    const { profiles } = (await f.app.inject({ method: "GET", url: "/api/auth/profiles", headers: h })).json() as {
+      profiles: { id: string; signIn: string; password: boolean; sso: boolean }[];
+    };
+    const aunt = profiles.find((x) => x.id === f.ids.adult)!;
+    expect(aunt).toMatchObject({ signIn: "password", password: true, sso: true });
+    expect(profiles.find((x) => x.id === f.ids.parent)).toMatchObject({ signIn: "google", password: false, sso: true });
+    expect(profiles.find((x) => x.id === f.ids.kid)).toMatchObject({ password: false });
+  });
+});
+
+describe("a password for a grown-up who only had a sign-in email", () => {
+  it("needs a username, then signs in with it", async () => {
+    f = await family({}, ENV);
+    const h = f.as("admin");
+    const put = (payload: unknown) => f.app.inject({ method: "PUT", url: `/api/users/${f.ids.adult}/secret`, headers: h, payload });
+    expect((await put({ password: "aunt-password" })).statusCode).toBe(400);
+    const ok = await put({ password: "aunt-password", username: "Aunt.May" });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().signIn).toBe("password");
+    expect(ok.json().identities).toEqual(expect.arrayContaining([expect.objectContaining({ provider: "local", subject: "aunt.may" })]));
+
+    const login = await f.app.inject({ method: "POST", url: "/api/auth/login", payload: { username: "aunt.may", password: "aunt-password" } });
+    expect(login.statusCode).toBe(200);
+    expect(login.json().user.id).toBe(f.ids.adult);
+
+    // A reset afterwards needs no username.
+    expect((await put({ password: "another-password" })).statusCode).toBe(200);
+  });
+
+  it("refuses a username someone else has, and a kid can't do it", async () => {
+    f = await family({}, ENV);
+    const admin = f.as("admin");
+    await f.app.inject({ method: "PUT", url: `/api/users/${f.ids.parent}/secret`, headers: admin, payload: { password: "dad-password", username: "dad" } });
+    const taken = await f.app.inject({ method: "PUT", url: `/api/users/${f.ids.adult}/secret`, headers: admin, payload: { password: "aunt-password", username: "dad" } });
+    expect(taken.statusCode).toBe(409);
+    const byKid = await f.app.inject({ method: "PUT", url: `/api/users/${f.ids.adult}/secret`, headers: f.as("kid"), payload: { password: "aunt-password", username: "aunt" } });
+    expect([403, 404]).toContain(byKid.statusCode);
+  });
+});

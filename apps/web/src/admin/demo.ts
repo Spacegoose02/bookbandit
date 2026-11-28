@@ -560,7 +560,19 @@ export const demoAdminApi: AdminApi = {
   },
   async setSecret(id, secret) {
     const signIn = "pin" in secret ? "pin" : "pictures" in secret ? "picture" : "password";
-    people = people.map((p) => (p.id === id ? { ...p, signIn, ...(signIn !== "password" ? { kidSignInMethod: signIn } : {}) } : p));
+    const username = "username" in secret ? secret.username : undefined;
+    people = people.map((p) =>
+      p.id === id
+        ? {
+            ...p,
+            signIn,
+            ...(signIn !== "password" ? { kidSignInMethod: signIn } : {}),
+            ...(username && !p.identities.some((i) => i.provider === "local")
+              ? { identities: [...p.identities, { id: `demo-local-${username}`, provider: "local" as const, subject: username }] }
+              : {}),
+          }
+        : p,
+    );
     return delay(people.find((p) => p.id === id) ?? notFound());
   },
   async linkParent(kidId, parentId) {

@@ -87,7 +87,8 @@ const PatchUser = z
 const SecretBody = z.union([
   z.object({ pin }).strict(),
   z.object({ pictures }).strict(),
-  z.object({ password }).strict(),
+  /** `username`: grown-ups who only had a sign-in email get one here, so the password has something to go with. */
+  z.object({ password, username: username.optional() }).strict(),
 ]);
 
 const PasswordBody = z
@@ -386,7 +387,17 @@ export async function userRoutes(app: FastifyInstance, opts: { db: Db }) {
     const patch: Partial<typeof users.$inferInsert> = {};
     if ("password" in body) {
       if (target.role === "kid") throw httpError(400, "Kids sign in with a PIN or pictures");
+      const local = db
+        .select()
+        .from(userIdentities)
+        .where(and(eq(userIdentities.userId, target.id), eq(userIdentities.provider, "local")))
+        .get();
+      if (!local && !body.username) throw httpError(400, "Pick a username too, so they have something to sign in with");
+      if (body.username && body.username !== local?.subject) assertIdentityFree("local", body.username);
       hash = await hashSecret(body.password);
+      if (body.username && !local) db.insert(userIdentities).values({ userId: target.id, provider: "local", subject: body.username }).run();
+      else if (body.username && local && body.username !== local.subject)
+        db.update(userIdentities).set({ subject: body.username }).where(eq(userIdentities.id, local.id)).run();
     } else {
       if (target.role !== "kid") throw httpError(400, "PINs and pictures are for kids");
       if ("pin" in body) {

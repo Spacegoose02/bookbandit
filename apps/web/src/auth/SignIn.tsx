@@ -25,6 +25,8 @@ export const SSO_ERRORS: Record<string, string> = {
   denied: "Sign-in was cancelled.",
   no_email: "Your sign-in didn't share a verified email, so BookBandit can't tell who you are.",
   provider: "BookBandit couldn't reach the sign-in server. Try again in a minute.",
+  someone_else:
+    "Tinyauth signed in someone else, probably whoever used it last on this browser. Sign out of Tinyauth (or use a private window), then try again, or use your password.",
   token: "Something went wrong finishing the sign-in. Try again, and ask the admin to check the server log if it keeps happening.",
 };
 
@@ -141,13 +143,15 @@ function ErrorLine({ error }: { error: string | null }) {
   ) : null;
 }
 
-function SsoButton({ sso }: { sso: { label: string; url: string } }) {
+function SsoButton({ sso, forProfile }: { sso: { label: string; url: string }; forProfile?: string }) {
+  // From a grown-up's tile: the server asks Tinyauth to show its login and checks the right person came back.
+  const href = forProfile ? `${sso.url}${sso.url.includes("?") ? "&" : "?"}for=${encodeURIComponent(forProfile)}` : sso.url;
   return (
     <>
       <div className="bb-auth-or">
         <span>or</span>
       </div>
-      <a className="bb-btn bb-btn-big bb-auth-google bb-auth-sso" href={sso.url}>
+      <a className="bb-btn bb-btn-big bb-auth-google bb-auth-sso" href={href}>
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="4" y="10" width="16" height="11" rx="2" />
           <path d="M8 10V7a4 4 0 0 1 8 0v3" />
@@ -415,20 +419,11 @@ function WhoIsReading({
         </div>
         {picked.signIn === "pin" && <PinPad profile={picked} limits={status.limits.pin} />}
         {picked.signIn === "picture" && <PicturePad profile={picked} limits={status.limits.pictures} />}
-        {picked.signIn === "password" && <PasswordForm profile={picked} />}
-        {picked.signIn === "google" && (
+        {picked.role !== "kid" && <SignInWays profile={picked} status={status} />}
+        {picked.role === "kid" && picked.signIn === "google" && (
           <>
             <p className="bb-auth-note">{picked.displayName} signs in with {status.sso?.label ?? "Google"}.</p>
-            {/* On a browser already signed in to Google through Tinyauth, ending the profile session is enough. */}
-            {(!status.sso || status.google) && <button
-              type="button"
-              className="bb-btn bb-btn-primary bb-btn-big bb-auth-submit"
-              onClick={() => void authApi.signOut().finally(() => enterApp())}
-            >
-              Continue with Google
-            </button>}
-            {status.sso && status.sso.showOnSignIn !== false && <SsoButton sso={status.sso} />}
-            {status.google && <GoogleButton url={status.google.url} />}
+            <SignInWays profile={picked} status={status} />
           </>
         )}
         {picked.signIn === "none" && (
@@ -493,6 +488,30 @@ function WhoIsReading({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Someone picked on "Who's reading?" who doesn't use a PIN or pictures: every way they can sign in. Someone with a password and
+ * a sign-in email gets both, and single sign-on shows here even when the button is hidden on the
+ * main sign-in page, because for some grown-ups it's the only way in.
+ */
+function SignInWays({ profile, status }: { profile: Profile; status: AuthStatus }) {
+  const password = profile.role !== "kid" && (profile.password ?? profile.signIn === "password");
+  const sso = profile.sso ?? profile.signIn === "google";
+  if (!password && !sso) return null; // "none": the note below says an admin can set one
+  return (
+    <>
+      {password && <PasswordForm profile={profile} />}
+      {sso && status.sso && <SsoButton sso={status.sso} forProfile={profile.id} />}
+      {sso && !status.sso && status.google && <GoogleButton url={status.google.url} />}
+      {sso && !status.sso && !status.google && !password && (
+        // Forward auth only: the browser is already signed in to Google through Tinyauth.
+        <button type="button" className="bb-btn bb-btn-primary bb-btn-big bb-auth-submit" onClick={() => void authApi.signOut().finally(() => enterApp())}>
+          Continue with Google
+        </button>
+      )}
+    </>
   );
 }
 

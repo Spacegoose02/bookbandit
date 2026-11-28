@@ -254,7 +254,7 @@ export interface PersonPatch {
   familyId?: string | null;
 }
 
-export type SecretInput = { pin: string } | { pictures: SignInPicture[] } | { password: string };
+export type SecretInput = { pin: string } | { pictures: SignInPicture[] } | { password: string; username?: string };
 
 export interface Device {
   id: string;
