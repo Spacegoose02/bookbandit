@@ -145,11 +145,17 @@ Goal: the kids' side feels finished and the server looks after itself.
 
 - [x] Release v0.2.0 (`ws/ops`)
 
-## Phase 6: Top tier
+## Family standouts
 
-Goal: everything Kindle, Goodreads, Kavita and Audiobookshelf do that a family still misses.
+Goal: things no other self-hosted library does for a family.
 
-- [x] Personal library: Want to read and own shelves, star ratings and reviews shown to the family, followed authors, grown-up reading stats and year in review with a reading challenge, notifications (`ws/personal`)
+- [x] Switch between the audiobook and the ebook at the same spot, with an offer to pick up where the other left off (`ws/audio`)
+
+## Personal library
+
+Goal: what Goodreads, StoryGraph and Kindle do for a grown-up's own reading.
+
+- [x] Want to read and own shelves, star ratings and reviews shown to the family, followed authors, grown-up reading stats and year in review with a reading challenge, notifications (`ws/personal`)
 
 ## Owner checks on real devices
 

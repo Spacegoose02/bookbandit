@@ -24,6 +24,8 @@ export interface AudioOptions {
   box: SecretBox;
   audiobooksDir: string;
   configDir: string;
+  /** Ebooks folder, for listen/read switching. */
+  booksDir?: string;
   scanOnStart: boolean;
   lookup: () => LookupOptions | false;
   fetchImpl?: FetchLike;
@@ -69,6 +71,6 @@ export const audioPlugin = fp(async (app: FastifyInstance, opts: AudioOptions) =
     await sync.whenIdle();
   });
 
-  await app.register(audioRoutes, { db: opts.db, box: opts.box, fetchImpl, audiobooksDir, configDir: opts.configDir, service, sync });
+  await app.register(audioRoutes, { db: opts.db, box: opts.box, fetchImpl, audiobooksDir, configDir: opts.configDir, booksDir: opts.booksDir, service, sync });
   await app.register(absAccountRoutes, { db: opts.db, box: opts.box, sync });
 });

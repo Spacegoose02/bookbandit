@@ -128,6 +128,7 @@ export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Prom
     box,
     audiobooksDir: config.AUDIOBOOKS_DIR,
     configDir: config.CONFIG_DIR,
+    booksDir: config.BOOKS_DIR,
     scanOnStart: config.LIBRARY_SCAN_ON_START,
     lookup: () => resolveLookup(db, box, config),
     fetchImpl: deps.integrations?.fetchImpl,

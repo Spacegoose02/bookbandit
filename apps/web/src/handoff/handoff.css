@@ -1,0 +1,32 @@
+/* Listen/read switching: the "pick up where you left off" offer (reader and player). */
+.bb-handoff-offer {
+  position: fixed;
+  left: 50%;
+  top: 72px;
+  z-index: 31;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+  color: var(--bb-text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.28);
+}
+.bb-handoff-icon {
+  font-size: 1.5rem;
+}
+.bb-handoff-text {
+  flex: 1 1 220px;
+  font-weight: 600;
+}
+.bb-listen .bb-handoff-offer {
+  position: static;
+  transform: none;
+  width: auto;
+  margin: 0 0 16px;
+}
