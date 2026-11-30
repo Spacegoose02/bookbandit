@@ -23,7 +23,7 @@ export interface CoverCandidate {
   fileId?: string;
 }
 
-const COVER_FORMATS: BookFormat[] = ["epub", "kepub", "cbz"];
+const COVER_FORMATS: BookFormat[] = ["epub", "kepub", "cbz", "cbr", "cb7", "cbt"];
 
 /** Sniffs the image type from its first bytes; null when it isn't one we keep. */
 export function imageMime(data: Buffer): string | null {

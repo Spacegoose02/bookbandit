@@ -3,6 +3,7 @@ import type { BookFormat } from "../library/formats.js";
 import type { FileMetadata } from "./types.js";
 import { readEpub } from "./epub.js";
 import { readCbz } from "./cbz.js";
+import { readComicArchive } from "./comicArchive.js";
 import { readPdf } from "./pdf.js";
 import { metadataFromPath } from "./filename.js";
 import { volumeFromPath, withVolume } from "./volume.js";
@@ -35,11 +36,16 @@ export async function extractMetadata(input: ExtractInput): Promise<ExtractResul
       case "cbz":
         fromFile = await readCbz(input.absPath);
         break;
+      case "cbr":
+      case "cb7":
+      case "cbt":
+        fromFile = await readComicArchive(input.absPath);
+        break;
       case "pdf":
         fromFile = await readPdf(input.absPath, input.sizeBytes);
         break;
       default:
-        // mobi/azw3/fb2/cbr/txt: path only for now.
+        // mobi/azw3/fb2/txt: path only for now.
         break;
     }
   } catch (err) {

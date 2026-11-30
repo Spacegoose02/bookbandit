@@ -1,0 +1,183 @@
+/* Comic and manga reader (ComicReader.tsx). Uses the reader shell from styles.css. */
+
+.bb-comic-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  background: var(--bb-reader-bg);
+  /* We handle pinch ourselves; let the browser keep one-finger scrolling for panning. */
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.bb-comic-stage.is-zoomed {
+  cursor: grab;
+}
+
+/* margin:auto centres a page that fits and still lets a zoomed one scroll to every edge. */
+.bb-comic-spread {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 100%;
+  height: 100%;
+}
+.bb-comic-spread img,
+.bb-comic-spread .bb-comic-placeholder {
+  display: block;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.bb-comic-spread.n-1 img {
+  max-width: 100%;
+}
+.bb-comic-spread.n-2 img {
+  max-width: 50%;
+}
+
+/* Whole page: both dimensions fit. */
+.fit-screen .bb-comic-spread img {
+  max-height: 100%;
+}
+/* Fit width: pages fill the width and scroll down. */
+.fit-width .bb-comic-spread {
+  height: auto;
+  min-height: 100%;
+}
+.fit-width .bb-comic-spread.n-1 img {
+  width: 100%;
+}
+.fit-width .bb-comic-spread.n-2 img {
+  width: 50%;
+}
+.fit-width .bb-comic-spread img {
+  max-width: none;
+  height: auto;
+}
+/* Fit height: pages fill the height and scroll sideways. */
+.fit-height .bb-comic-spread {
+  width: auto;
+  min-width: 100%;
+}
+.fit-height .bb-comic-spread img {
+  height: 100%;
+  width: auto;
+  max-width: none;
+}
+/* Original size. */
+.fit-original .bb-comic-spread {
+  width: auto;
+  height: auto;
+  min-width: 100%;
+  min-height: 100%;
+}
+.fit-original .bb-comic-spread img {
+  max-width: none;
+  max-height: none;
+}
+
+.bb-comic-placeholder {
+  width: min(60vh, 90%);
+  aspect-ratio: 2 / 3;
+  max-height: 100%;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bb-reader-text) 8%, transparent);
+}
+
+/* Long strip (webtoon): pages stacked with no gaps, scrolled vertically. */
+.bb-comic-stage.is-webtoon {
+  display: block;
+  touch-action: pan-y;
+  overflow-anchor: auto;
+}
+.bb-comic-strip {
+  margin: 0 auto;
+}
+.bb-comic-strip img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bb-comic-strip .bb-comic-placeholder {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 0;
+}
+
+/* Turn zones over the page edges: quiet for grown-ups, big round buttons for kids (styles.css). */
+.bb-comic .bb-turn {
+  z-index: 1;
+}
+.bb-comic:not(.is-kid) .bb-turn {
+  opacity: 0;
+}
+.bb-comic:not(.is-kid) .bb-turn:hover,
+.bb-comic:not(.is-kid) .bb-turn:focus-visible {
+  opacity: 0.8;
+  background: linear-gradient(to var(--bb-turn-to, right), rgb(0 0 0 / 0.25), transparent);
+}
+.bb-comic .bb-turn-prev {
+  --bb-turn-to: right;
+}
+.bb-comic .bb-turn-next {
+  --bb-turn-to: left;
+}
+.bb-comic.is-immersive .bb-turn {
+  pointer-events: auto;
+}
+
+.bb-comic-count {
+  white-space: nowrap;
+  min-width: 9.5em;
+  text-align: end;
+}
+
+/* Segmented choices in the layout panel. */
+.bb-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.bb-seg button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--bb-border);
+  border-radius: 10px;
+  background: var(--bb-surface);
+  color: var(--bb-text);
+  font: inherit;
+  cursor: pointer;
+}
+.bb-seg button[aria-checked="true"] {
+  border-color: var(--bb-accent);
+  background: var(--bb-accent);
+  color: var(--bb-accent-text);
+}
+.bb-reader.is-kid .bb-seg button {
+  min-height: 56px;
+  font-size: 1.1rem;
+}
+
+/* Kids' progress bar fills from the right in manga. */
+.bb-comic .bb-kid-progress[dir="rtl"] > span {
+  margin-left: auto;
+}
+
+/* Kids' round turn buttons sit at mid-height, clear of the floating Barnaby button. */
+.bb-reader.bb-comic.is-kid .bb-turn {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
+/* The stage keeps the middle row when the bars are hidden (its children are all positioned). */
+.bb-comic .bb-reader-stage {
+  grid-row: 2;
+}

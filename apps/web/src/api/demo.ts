@@ -7,6 +7,7 @@ import { locatorPercent, ratingRank, UNRATED_FALLBACK, type ContentRating, type 
 import type { Api } from "./client";
 import type { Bookmark, BookDetail, BookSummary, Me, NewBookmark, Page, ProgressRecord, Shelf } from "./types";
 import { newId } from "../app/uuid";
+import { DEMO_COMICS, demoComicPage } from "./demoComic";
 
 const ADULT: Me = {
   id: "u-adult",
@@ -71,6 +72,9 @@ const RAW: [string, string, number, ContentRating | null, string?, number?][] = 
   ["Little Fox Says Goodnight", "Wren Calloway", 2024, "kids"],
   ["Moon and the Sleepy Sea", "Odette Finch", 2023, "kids"],
   ["Six Muddy Ducks", "Barnaby Press", 2025, "kids"],
+  // Comics for the comic reader (pages drawn in src/api/demoComic.ts)
+  ["Starlight Couriers", "Ivo Brandt", 2024, "kids", "Starlight Couriers", 1],
+  ["Paper Moon Ronin", "Aki Tanabe", 2023, "teen", "Paper Moon Ronin", 1],
 ];
 
 /** Demo books that also have an "audiobook" (a generated tune, see src/audio/demoAudio.ts). */
@@ -93,7 +97,16 @@ const BOOKS: DemoBook[] = RAW.map(([title, author, year, rating, series, pos], i
   absItemId: DEMO_AUDIO.has(`b${i + 1}`) ? `abs-b${i + 1}` : null,
   authors: [{ id: `a-${author}`, name: author }],
   series: series ? [{ id: `series:${series}`, name: series, position: pos ?? null }] : [],
-  files: i === 10 ? [] : i === 9 ? [{ id: `f${i + 1}`, format: "pdf", sizeBytes: 20_000 }] : [{ id: `f${i + 1}`, format: "epub", sizeBytes: 120_000 }],
+  files:
+    i === 10
+      ? []
+      : i === 9
+        ? [{ id: `f${i + 1}`, format: "pdf", sizeBytes: 20_000 }]
+        : i === 17
+          ? [{ id: `f${i + 1}`, format: "cbz", sizeBytes: 40_000_000 }]
+          : i === 18
+            ? [{ id: `f${i + 1}`, format: "cbr", sizeBytes: 60_000_000 }]
+            : [{ id: `f${i + 1}`, format: "epub", sizeBytes: 120_000 }],
   added: Date.UTC(2026, 10, 14) - i * 86_400_000,
 }));
 
@@ -234,6 +247,12 @@ export const demoApi: Api = {
   },
   coverUrl: (b) => b.coverPath,
   fileUrl: (bookId) => `${import.meta.env.BASE_URL}demo/sample.${bookId === "b10" ? "pdf" : "epub"}`,
+  async comicPages(_bookId, fileId) {
+    const c = DEMO_COMICS[fileId];
+    if (!c) notFound();
+    return delay({ count: c.pages, rightToLeft: c.rightToLeft, names: Array.from({ length: c.pages }, (_, i) => `page${i + 1}.svg`) });
+  },
+  comicPageUrl: (_bookId, fileId, n) => demoComicPage(fileId, n),
   async getProgress(bookId) {
     return delay(store.get<ProgressRecord | null>(`bb-demo-progress-${who().id}-${bookId}`, null));
   },

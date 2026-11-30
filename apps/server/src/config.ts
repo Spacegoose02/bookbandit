@@ -73,6 +73,8 @@ const Env = z.object({
   BACKUP_KEEP: z.coerce.number().int().min(0).default(7),
   /** Nightly backup time, "HH:MM" in the container's time zone (TZ), or "off". */
   BACKUP_TIME: z.string().default("03:00"),
+  /** Disk space for unpacked CBR/CB7/CBT comics under CONFIG_DIR/cache/comics; oldest go first. */
+  COMIC_CACHE_MB: z.coerce.number().int().min(0).default(2048),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 

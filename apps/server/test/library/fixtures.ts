@@ -1,6 +1,7 @@
 /** Builds small but real EPUB / CBZ / PDF files for tests. */
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { crc32 } from "node:zlib";
 import { dirname, join } from "node:path";
 import yazl from "yazl";
 import { PDFDocument } from "pdf-lib";
@@ -126,4 +127,73 @@ export function fakeFetch(routes: [string | RegExp, unknown, { status?: number; 
     return new Response("{}", { status: 404 });
   };
   return { fetch: fn, calls };
+}
+
+/** A RAR 4 archive with "stored" (uncompressed) entries: enough for 7-Zip to read like a real CBR. */
+export function makeRar(entries: { name: string; data: Buffer | string }[]): Buffer {
+  const block = (body: Buffer) => {
+    const crc = Buffer.alloc(2);
+    crc.writeUInt16LE(crc32(body) & 0xffff);
+    return Buffer.concat([crc, body]);
+  };
+  const main = Buffer.alloc(11);
+  main[0] = 0x73;
+  main.writeUInt16LE(13, 3);
+  const parts = [Buffer.from([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00]), block(main)];
+  for (const e of entries) {
+    const data = Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data);
+    const name = Buffer.from(e.name, "utf8");
+    const h = Buffer.alloc(30 + name.length);
+    h[0] = 0x74;
+    h.writeUInt16LE(0x8000, 1);
+    h.writeUInt16LE(32 + name.length, 3);
+    h.writeUInt32LE(data.length, 5);
+    h.writeUInt32LE(data.length, 9);
+    h.writeUInt32LE(crc32(data) >>> 0, 14);
+    h.writeUInt32LE(0x5a210000, 18);
+    h[22] = 20;
+    h[23] = 0x30; // stored
+    h.writeUInt16LE(name.length, 24);
+    h.writeUInt32LE(0x20, 26);
+    name.copy(h, 30);
+    parts.push(block(h), data);
+  }
+  parts.push(block(Buffer.from([0x7b, 0x00, 0x40, 0x07, 0x00])));
+  return Buffer.concat(parts);
+}
+
+/** A plain ustar archive (CBT). */
+export function makeTar(entries: { name: string; data: Buffer | string }[]): Buffer {
+  const parts: Buffer[] = [];
+  for (const e of entries) {
+    const data = Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data);
+    const h = Buffer.alloc(512);
+    h.write(e.name, 0, 100, "utf8");
+    h.write("0000644\0", 100);
+    h.write("0000000\0", 108);
+    h.write("0000000\0", 116);
+    h.write(data.length.toString(8).padStart(11, "0") + "\0", 124);
+    h.write("14000000000\0", 136);
+    h.write("        ", 148);
+    h.write("0", 156);
+    h.write("ustar\0", 257);
+    h.write("00", 263);
+    let sum = 0;
+    for (const b of h) sum += b;
+    h.write(sum.toString(8).padStart(6, "0") + "\0 ", 148);
+    parts.push(h, data, Buffer.alloc((512 - (data.length % 512)) % 512));
+  }
+  parts.push(Buffer.alloc(1024));
+  return Buffer.concat(parts);
+}
+
+/** Pages and an optional ComicInfo.xml, for makeRar/makeTar. */
+export function comicEntries(info?: Record<string, string>, pages = 3, folder = ""): { name: string; data: Buffer | string }[] {
+  const entries: { name: string; data: Buffer | string }[] = [];
+  for (let i = pages; i >= 1; i--) entries.push({ name: `${folder}page${i}.png`, data: Buffer.concat([PNG, Buffer.from([i])]) });
+  if (info) {
+    const body = Object.entries(info).map(([k, v]) => `<${k}>${v}</${k}>`).join("");
+    entries.push({ name: "ComicInfo.xml", data: `<?xml version="1.0"?><ComicInfo>${body}</ComicInfo>` });
+  }
+  return entries;
 }

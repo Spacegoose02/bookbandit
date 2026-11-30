@@ -348,6 +348,9 @@ const EXT_BY_TYPE: Record<string, string> = {
   "application/vnd.amazon.ebook": ".azw3",
   "application/vnd.comicbook+zip": ".cbz",
   "application/x-cbz": ".cbz",
+  "application/vnd.comicbook-rar": ".cbr",
+  "application/x-cbr": ".cbr",
+  "application/x-cb7": ".cb7",
   "application/zip": ".zip",
   "application/x-fictionbook+xml": ".fb2",
 };

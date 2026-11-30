@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { BookDetail } from "../api/types";
-import { pickReadableFile } from "../reader/formats";
+import { FILE_READER_ORDER, pickReadableFile } from "../reader/formats";
 import { nativeApp, type DownloadStatus } from "./native";
 import { WebOfflineButton } from "../offline/WebOfflineButton";
 
@@ -11,7 +11,7 @@ export function OfflineButton({ book }: { book: BookDetail }) {
 
 function NativeOfflineButton({ book }: { book: BookDetail }) {
   const native = nativeApp();
-  const file = pickReadableFile(book.files);
+  const file = pickReadableFile(book.files, FILE_READER_ORDER);
   const [status, setStatus] = useState<DownloadStatus>("none");
   const [percent, setPercent] = useState(0);
   const [error, setError] = useState<string | null>(null);

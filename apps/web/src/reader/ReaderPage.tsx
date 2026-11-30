@@ -3,12 +3,13 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { FoliateLocation, FoliateView } from "foliate-js/view.js";
 import { Overlayer } from "foliate-js/overlayer.js";
 import { api, ApiError } from "../api/client";
-import type { Bookmark, BookDetail } from "../api/types";
+import type { Bookmark, BookDetail, BookFileRef } from "../api/types";
 import { useSession } from "../app/session";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import { ThemePicker } from "../themes/ThemePicker";
 import { ReadingHelp } from "../themes/ReadingHelp";
-import { pickReadableFile } from "./formats";
+import { isComic, pickReadableFile } from "./formats";
+import { ComicReader } from "./comic/ComicReader";
 import { fraction, pageLocator, PdfView, startPage, type PdfPosition } from "./pdf";
 import { defaultDeviceName, ProgressSync, resolveStartPosition } from "./progressSync";
 import { readerCss } from "./readerCss";
@@ -97,6 +98,7 @@ export function ReaderPage() {
   const pdfRef = useRef<PdfView | null>(null);
   const [pdfPos, setPdfPos] = useState<PdfPosition | null>(null);
   const isPdf = pdfPos !== null || pdfRef.current !== null;
+  const [comic, setComic] = useState<BookFileRef | null>(null);
   // Opened at an exact spot (?at=0.42 from "Read from here" in the player): go there, not to the saved place.
   const [openAt] = useState(() => atParam(window.location.search, 1));
 
@@ -129,6 +131,12 @@ export function ReaderPage() {
       const file = pickReadableFile(detail.files);
       if (!file) {
         setStatus("unsupported");
+        return;
+      }
+      if (isComic(file)) {
+        // Comics and manga have their own page-by-page reader (comic/ComicReader.tsx).
+        setComic(file);
+        setStatus("ready");
         return;
       }
       const url = api.fileUrl(detail.id, file.id);
@@ -272,6 +280,7 @@ export function ReaderPage() {
       pdfRef.current?.close();
       pdfRef.current = null;
       setPdfPos(null);
+      setComic(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, me?.id]);
@@ -529,6 +538,19 @@ export function ReaderPage() {
           Back
         </Link>
       </BarnabyEmpty>
+    );
+
+  if (comic && book)
+    return (
+      <ComicReader
+        book={book}
+        file={comic}
+        kid={kid}
+        userId={me?.id ?? "anon"}
+        sync={syncRef.current}
+        deviceName={deviceName()}
+        onClose={() => navigate(kid ? "/" : `/book/${id}`)}
+      />
     );
 
   const frac = pdfPos ? fraction(pdfPos) : (loc?.fraction ?? 0);

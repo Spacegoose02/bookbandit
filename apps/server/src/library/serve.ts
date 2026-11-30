@@ -27,6 +27,8 @@ export const CONTENT_TYPES: Record<BookFormat, string> = {
   pdf: "application/pdf",
   cbz: "application/vnd.comicbook+zip",
   cbr: "application/vnd.comicbook-rar",
+  cb7: "application/x-cb7",
+  cbt: "application/x-cbt",
   txt: "text/plain; charset=utf-8",
 };
 

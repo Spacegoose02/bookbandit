@@ -235,7 +235,7 @@ export const bookSeries = sqliteTable(
   (t) => [primaryKey({ columns: [t.bookId, t.seriesId] }), index("book_series_series_idx").on(t.seriesId)],
 );
 
-export const BOOK_FORMATS = ["epub", "kepub", "mobi", "azw3", "fb2", "pdf", "cbz", "cbr", "txt"] as const;
+export const BOOK_FORMATS = ["epub", "kepub", "mobi", "azw3", "fb2", "pdf", "cbz", "cbr", "cb7", "cbt", "txt"] as const;
 
 /** A file on disk for a book. Paths are relative to the /books root. */
 export const bookFiles = sqliteTable(

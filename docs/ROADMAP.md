@@ -113,6 +113,8 @@ Goal: the Calibre desktop app is no longer needed.
 
 - [x] Word help and after-chapter quizzes for kids, logged for parents (`ws/readaloud`)
 
+- [x] Comics and manga: CBR, CB7 and CBT as well as CBZ, right-to-left manga, two-page spreads, zoom, long-strip (webtoon) scrolling (`ws/comics`)
+
 - [x] Phones and offline in the browser: installable offline web app (Save for offline per person, Saved page), bottom tab bar on phones, Barnaby and Read aloud out of the text (`ws/web`)
 
 ## Phase 4: Own the audio (optional)

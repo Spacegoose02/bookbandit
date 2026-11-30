@@ -5,7 +5,7 @@ import { api, ApiError } from "../api/client";
 import type { BookDetail } from "../api/types";
 import { useSession } from "../app/session";
 import { BarnabyEmpty } from "../brand/Barnaby";
-import { pickReadableFile } from "../reader/formats";
+import { FILE_READER_ORDER, pickReadableFile } from "../reader/formats";
 import { defaultDeviceName, ProgressSync, resolveStartPosition } from "../reader/progressSync";
 import { DEFAULT_PREFS, readerCss, type ReaderPrefs } from "../reader/readerCss";
 import { flattenRecipes, type Recipe } from "./recipes";
@@ -84,7 +84,7 @@ export function CookbookPage() {
       }
       if (disposed) return;
       setBook(detail);
-      const file = pickReadableFile(detail.files);
+      const file = pickReadableFile(detail.files, FILE_READER_ORDER);
       if (!file || file.format === "pdf") {
         setStatus("unsupported");
         return;
