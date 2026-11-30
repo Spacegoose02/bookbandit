@@ -252,6 +252,16 @@ export const demoApi: Api = {
     store.set(`bb-demo-bookmarks-${who().id}`, [...all, b]);
     return b;
   },
+  async updateBookmark(id, patch) {
+    const key = `bb-demo-bookmarks-${who().id}`;
+    const all = store.get<Bookmark[]>(key, []);
+    const b = all.find((x) => x.id === id);
+    if (!b) throw Object.assign(new Error("Not found"), { notFound: true });
+    if (patch.note !== undefined) b.note = patch.note;
+    if (patch.color !== undefined) b.color = patch.color;
+    store.set(key, all);
+    return delay({ ...b });
+  },
   async deleteBookmark(id) {
     const all = store.get<Bookmark[]>(`bb-demo-bookmarks-${who().id}`, []);
     store.set(`bb-demo-bookmarks-${who().id}`, all.filter((b) => b.id !== id));
