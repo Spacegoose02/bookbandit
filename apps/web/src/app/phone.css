@@ -1,0 +1,244 @@
+/*
+ * Phones and floating buttons (shared layout). Loaded after styles.css and the feature styles so
+ * these placement rules win.
+ *
+ * - Under 641px the top menu becomes a bottom tab bar (PhoneTabBar.tsx) and the top bar scrolls away.
+ * - Barnaby's button and the Read-aloud button never sit on top of text: on pages they float above
+ *   the tab bar; in the reader they live in the bottom toolbar and hide with it.
+ */
+
+.bb-tabbar,
+.bb-more-sheet,
+.bb-more-scrim {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  :root:has(.bb-tabbar) {
+    --bb-tabbar-h: calc(60px + env(safe-area-inset-bottom));
+  }
+  .bb-app .bb-topbar {
+    position: relative;
+    flex-wrap: nowrap;
+  }
+  .bb-app .bb-topbar .bb-nav {
+    display: none;
+  }
+  .bb-app .bb-topbar .bb-me {
+    margin-left: auto;
+  }
+  .bb-app > main {
+    padding-bottom: calc(var(--bb-tabbar-h) + 16px);
+  }
+
+  .bb-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    justify-content: space-around;
+    align-items: stretch;
+    height: var(--bb-tabbar-h);
+    padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--bb-surface) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--bb-border);
+  }
+  .bb-tab {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px 4px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--bb-muted);
+    font: 600 0.72rem var(--bb-font);
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bb-tab-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 30px;
+    border-radius: 999px;
+    font-size: 1.3rem;
+    line-height: 1;
+    transition: background 0.15s ease;
+  }
+  .bb-tab.active {
+    color: var(--bb-text);
+  }
+  .bb-tab.active .bb-tab-icon {
+    background: color-mix(in srgb, var(--bb-accent) 22%, transparent);
+    color: var(--bb-accent);
+  }
+  .bb-tabbar.is-kid .bb-tab {
+    font-size: 0.8rem;
+  }
+  .bb-tabbar.is-kid .bb-tab-icon {
+    font-size: 1.6rem;
+    height: 34px;
+  }
+
+  .bb-more-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 28;
+    background: rgb(0 0 0 / 0.35);
+  }
+  .bb-more-sheet {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--bb-tabbar-h) + 8px);
+    z-index: 29;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 10px;
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.4);
+  }
+  .bb-more-sheet a {
+    display: flex;
+    align-items: center;
+    min-height: var(--bb-tap);
+    padding: 0 14px;
+    border-radius: var(--bb-radius);
+    background: var(--bb-surface-2);
+    color: var(--bb-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  :root:has(.bb-more-sheet) .bb-launcher {
+    display: none;
+  }
+  .bb-more-sheet a.active {
+    outline: 2px solid var(--bb-accent);
+  }
+
+  /* Barnaby floats above the tab bar, as a round button without its label. */
+  :root:has(.bb-tabbar) .bb-launcher:not(.in-reader) {
+    bottom: calc(var(--bb-tabbar-h) + 12px);
+  }
+  .bb-launcher:not(.is-open) .bb-launcher-label {
+    display: none;
+  }
+  .bb-launcher:not(.in-reader) {
+    padding: 3px;
+  }
+  :root:has(.bb-tabbar) .bb-barnaby-panel:not(.in-reader) {
+    bottom: calc(var(--bb-tabbar-h) + 80px);
+    height: calc(100dvh - var(--bb-tabbar-h) - 96px);
+  }
+  :root:has(.bb-tabbar) .bb-toast {
+    bottom: calc(var(--bb-tabbar-h) + 16px);
+  }
+}
+
+/* --- reader: floating buttons live in the bottom toolbar -------------------------------------- */
+
+/* Grown-up reader: the slider makes room on the right; Read aloud and Barnaby sit there as round buttons. */
+.bb-reader:not(.is-kid) .bb-reader-foot {
+  min-height: calc(56px + env(safe-area-inset-bottom));
+}
+:root:has(.bb-ra-fab:not(.is-kid)) .bb-reader:not(.is-kid) .bb-reader-foot {
+  padding-right: calc(16px + 52px);
+}
+:root:has(.bb-launcher.in-reader:not(.is-kid)) .bb-reader:not(.is-kid) .bb-reader-foot {
+  padding-right: calc(16px + 52px);
+}
+:root:has(.bb-ra-fab:not(.is-kid)):has(.bb-launcher.in-reader:not(.is-kid)) .bb-reader:not(.is-kid) .bb-reader-foot {
+  padding-right: calc(16px + 104px);
+}
+.bb-ra-fab:not(.is-kid) {
+  right: 12px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+  box-shadow: none;
+}
+.bb-ra-fab:not(.is-kid) > span {
+  font-size: 1.15rem;
+}
+:root:has(.bb-launcher.in-reader:not(.is-kid)) .bb-ra-fab:not(.is-kid) {
+  right: 64px;
+}
+.bb-launcher.in-reader:not(.is-kid) {
+  right: 12px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  padding: 2px;
+  border-width: 2px;
+  box-shadow: none;
+  opacity: 1;
+}
+.bb-launcher.in-reader:not(.is-kid) .bb-barnaby-avatar {
+  width: 36px !important;
+  height: 36px !important;
+}
+.bb-launcher.in-reader:hover {
+  transform: none;
+}
+/* While reading aloud, the player takes the toolbar's place instead of covering the page. */
+.bb-ra-bar:not(.is-kid) {
+  bottom: calc(4px + env(safe-area-inset-bottom));
+}
+.bb-barnaby-panel.in-reader:not(.is-kid) {
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  height: min(600px, calc(100dvh - 140px));
+}
+/* Bars hidden (immersive): so are the buttons, so nothing covers the page. */
+:root:has(.bb-reader.is-immersive) .bb-launcher.in-reader:not(.is-open),
+.bb-reader.is-immersive ~ .bb-ra-fab:not(.is-kid) {
+  display: none;
+}
+
+/* Kid reader: a row under Barnaby's progress bar holds the big Read to me button and Barnaby. */
+:root:has(.bb-ra-fab.is-kid, .bb-ra-bar.is-kid, .bb-launcher.in-reader.is-kid) .bb-reader.is-kid .bb-reader-foot {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+.bb-ra-fab.is-kid,
+.bb-ra-bar.is-kid {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.bb-launcher.in-reader.is-kid {
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  padding: 2px;
+  animation: none;
+}
+.bb-launcher.in-reader.is-kid .bb-barnaby-avatar {
+  width: 60px !important;
+  height: 60px !important;
+}
+.bb-launcher.in-reader.is-kid .bb-launcher-label {
+  display: none;
+}
+.bb-barnaby-panel.in-reader.is-kid {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  height: min(600px, calc(100dvh - 190px));
+}
+@media (max-width: 480px) {
+  /* Narrow phones: the Read to me button moves left so Barnaby has room on the right. */
+  .bb-ra-fab.is-kid {
+    left: max(12px, env(safe-area-inset-left));
+    transform: none;
+    padding: 0 22px;
+  }
+}

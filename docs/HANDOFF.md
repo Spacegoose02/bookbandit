@@ -34,6 +34,8 @@ pnpm test
 pnpm dev   # API http://localhost:8080, web http://localhost:5173
 ```
 
+Phones and iPads: open the server's address in the browser and add it to the home screen (Saved page has the steps). Offline reading needs HTTPS (or `localhost`), because browsers only run the service worker in a secure context; books are saved per person with "Save for offline" on the book page.
+
 Web UI without a server: `pnpm --filter @bookbandit/web demo` (sample books; add `?demo=kid` to the
 URL for kid mode; the demo grown-up is an admin, so `/admin` and `/family` work too). Screenshots: build, `pnpm --filter @bookbandit/web preview --port 4173`, then
 `pnpm --filter @bookbandit/web screenshots`.
