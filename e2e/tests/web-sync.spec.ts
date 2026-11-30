@@ -23,7 +23,7 @@ async function readTo(page: Page, bookId: string, fraction: number) {
   });
   await page.goto(`/read/${bookId}`);
   // foliate renders pages in a closed shadow root; the location readout means the book is laid out.
-  await expect(page.getByText(/loc \d+ of \d+/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/left in chapter|loc \d+ of \d+/)).toBeVisible({ timeout: 15_000 });
   const saved = page.waitForRequest((r) => r.method() === "PUT" && r.url().includes(`/api/progress/${bookId}`), { timeout: 20_000 });
   await page.getByLabel("Position in book").fill(String(Math.round(fraction * 1000)));
   await saved;

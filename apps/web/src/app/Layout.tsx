@@ -7,6 +7,7 @@ import { BarnabyEmpty, BarnabyLogo } from "../brand/Barnaby";
 import { SignIn } from "../auth/SignIn";
 import { AdminNavLinks } from "../admin/AdminLayout";
 import { useSession } from "./session";
+import { NotificationBell } from "../personal/Notifications"; // ws/personal
 
 export function Layout() {
   const { me, error } = useSession();
@@ -52,6 +53,7 @@ export function Layout() {
               </NavLink>
               <NavLink to="/discover">Discover</NavLink>
               <NavLink to="/browse">Library</NavLink>
+              <NavLink to="/my">My books</NavLink>
               <NavLink to="/series">Series</NavLink>
               <NavLink to="/categories">Categories</NavLink>
               <NavLink to="/requests">Requests</NavLink>
@@ -64,6 +66,7 @@ export function Layout() {
             </>
           )}
         </nav>
+        <NotificationBell />
         <span className="bb-me" title={me.displayName}>
           {me.avatar ? <span aria-hidden>{me.avatar}</span> : null}
           <span>{me.displayName}</span>

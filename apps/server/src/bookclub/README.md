@@ -39,5 +39,5 @@ there (or choose to peek).
 | `DELETE /api/clubs/:id/notes/:noteId` | Author, or starter/admin |
 | `GET /api/family/kids/:kidId/highlights?bookId=` | A kid's highlights and notes, read-only, for their parent or an admin; only books both can open |
 
-Tables in `schema.ts` (migration `0018_bookclub`). Tests: `test/bookclub.test.ts`. Web:
+Tables in `schema.ts` (migration `0019_bookclub`). Tests: `test/bookclub.test.ts`. Web:
 `apps/web/src/bookclub/` (book page card, `/club/:id`, and the reader's 👥 panel).

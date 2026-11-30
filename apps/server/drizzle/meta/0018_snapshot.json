@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f3c97c1c-7a67-4241-b2f6-a21941865035",
+  "id": "a0effbf9-e980-467f-b601-ec9d6a4211e5",
   "prevId": "e77dce7c-2d3d-4878-9a43-3479684e0dd1",
   "tables": {
     "ai_messages": {
@@ -5445,16 +5445,9 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "book_club_members": {
-      "name": "book_club_members",
+    "author_follows": {
+      "name": "author_follows",
       "columns": {
-        "club_id": {
-          "name": "club_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -5462,30 +5455,38 @@
           "notNull": true,
           "autoincrement": false
         },
-        "joined_at": {
-          "name": "joined_at",
-          "type": "integer",
+        "author_id": {
+          "name": "author_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
         }
       },
       "indexes": {
-        "book_club_members_user_idx": {
-          "name": "book_club_members_user_idx",
+        "author_follows_author_idx": {
+          "name": "author_follows_author_idx",
           "columns": [
-            "user_id"
+            "author_id"
           ],
           "isUnique": false
         }
       },
       "foreignKeys": {
-        "book_club_members_club_id_book_clubs_id_fk": {
-          "name": "book_club_members_club_id_book_clubs_id_fk",
-          "tableFrom": "book_club_members",
-          "tableTo": "book_clubs",
+        "author_follows_user_id_users_id_fk": {
+          "name": "author_follows_user_id_users_id_fk",
+          "tableFrom": "author_follows",
+          "tableTo": "users",
           "columnsFrom": [
-            "club_id"
+            "user_id"
           ],
           "columnsTo": [
             "id"
@@ -5493,12 +5494,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "book_club_members_user_id_users_id_fk": {
-          "name": "book_club_members_user_id_users_id_fk",
-          "tableFrom": "book_club_members",
-          "tableTo": "users",
+        "author_follows_author_id_authors_id_fk": {
+          "name": "author_follows_author_id_authors_id_fk",
+          "tableFrom": "author_follows",
+          "tableTo": "authors",
           "columnsFrom": [
-            "user_id"
+            "author_id"
           ],
           "columnsTo": [
             "id"
@@ -5508,166 +5509,22 @@
         }
       },
       "compositePrimaryKeys": {
-        "book_club_members_club_id_user_id_pk": {
+        "author_follows_user_id_author_id_pk": {
           "columns": [
-            "club_id",
-            "user_id"
+            "user_id",
+            "author_id"
           ],
-          "name": "book_club_members_club_id_user_id_pk"
+          "name": "author_follows_user_id_author_id_pk"
         }
       },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "book_club_notes": {
-      "name": "book_club_notes",
+    "book_reviews": {
+      "name": "book_reviews",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "user_id": {
           "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "bookmark_id": {
-          "name": "bookmark_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "percent": {
-          "name": "percent",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "book_club_notes_club_idx": {
-          "name": "book_club_notes_club_idx",
-          "columns": [
-            "club_id",
-            "percent"
-          ],
-          "isUnique": false
-        },
-        "book_club_notes_bookmark_idx": {
-          "name": "book_club_notes_bookmark_idx",
-          "columns": [
-            "bookmark_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "book_club_notes_club_id_book_clubs_id_fk": {
-          "name": "book_club_notes_club_id_book_clubs_id_fk",
-          "tableFrom": "book_club_notes",
-          "tableTo": "book_clubs",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "book_club_notes_user_id_users_id_fk": {
-          "name": "book_club_notes_user_id_users_id_fk",
-          "tableFrom": "book_club_notes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "book_club_notes_bookmark_id_bookmarks_id_fk": {
-          "name": "book_club_notes_bookmark_id_bookmarks_id_fk",
-          "tableFrom": "book_club_notes",
-          "tableTo": "bookmarks",
-          "columnsFrom": [
-            "bookmark_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "book_clubs": {
-      "name": "book_clubs",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "household_id": {
-          "name": "household_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -5680,19 +5537,27 @@
           "notNull": true,
           "autoincrement": false
         },
-        "name": {
-          "name": "name",
-          "type": "text",
+        "stars": {
+          "name": "stars",
+          "type": "real",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "created_by": {
-          "name": "created_by",
+        "review": {
+          "name": "review",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "spoiler": {
+          "name": "spoiler",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -5711,8 +5576,8 @@
         }
       },
       "indexes": {
-        "book_clubs_book_idx": {
-          "name": "book_clubs_book_idx",
+        "book_reviews_book_idx": {
+          "name": "book_reviews_book_idx",
           "columns": [
             "book_id"
           ],
@@ -5720,12 +5585,12 @@
         }
       },
       "foreignKeys": {
-        "book_clubs_household_id_households_id_fk": {
-          "name": "book_clubs_household_id_households_id_fk",
-          "tableFrom": "book_clubs",
-          "tableTo": "households",
+        "book_reviews_user_id_users_id_fk": {
+          "name": "book_reviews_user_id_users_id_fk",
+          "tableFrom": "book_reviews",
+          "tableTo": "users",
           "columnsFrom": [
-            "household_id"
+            "user_id"
           ],
           "columnsTo": [
             "id"
@@ -5733,9 +5598,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "book_clubs_book_id_books_id_fk": {
-          "name": "book_clubs_book_id_books_id_fk",
-          "tableFrom": "book_clubs",
+        "book_reviews_book_id_books_id_fk": {
+          "name": "book_reviews_book_id_books_id_fk",
+          "tableFrom": "book_reviews",
           "tableTo": "books",
           "columnsFrom": [
             "book_id"
@@ -5745,22 +5610,378 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "book_reviews_user_id_book_id_pk": {
+          "columns": [
+            "user_id",
+            "book_id"
+          ],
+          "name": "book_reviews_user_id_book_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "notification_cursors": {
+      "name": "notification_cursors",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
         },
-        "book_clubs_created_by_users_id_fk": {
-          "name": "book_clubs_created_by_users_id_fk",
-          "tableFrom": "book_clubs",
+        "checked_at": {
+          "name": "checked_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "notification_cursors_user_id_users_id_fk": {
+          "name": "notification_cursors_user_id_users_id_fk",
+          "tableFrom": "notification_cursors",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by"
+            "user_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "notifications": {
+      "name": "notifications",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "book_id": {
+          "name": "book_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "notifications_key_idx": {
+          "name": "notifications_key_idx",
+          "columns": [
+            "user_id",
+            "key"
+          ],
+          "isUnique": true
+        },
+        "notifications_user_idx": {
+          "name": "notifications_user_idx",
+          "columns": [
+            "user_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "notifications_user_id_users_id_fk": {
+          "name": "notifications_user_id_users_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "notifications_book_id_books_id_fk": {
+          "name": "notifications_book_id_books_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "books",
+          "columnsFrom": [
+            "book_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "personal_shelf_books": {
+      "name": "personal_shelf_books",
+      "columns": {
+        "shelf_id": {
+          "name": "shelf_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "book_id": {
+          "name": "book_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        }
+      },
+      "indexes": {
+        "personal_shelf_books_book_idx": {
+          "name": "personal_shelf_books_book_idx",
+          "columns": [
+            "book_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "personal_shelf_books_shelf_id_personal_shelves_id_fk": {
+          "name": "personal_shelf_books_shelf_id_personal_shelves_id_fk",
+          "tableFrom": "personal_shelf_books",
+          "tableTo": "personal_shelves",
+          "columnsFrom": [
+            "shelf_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "personal_shelf_books_book_id_books_id_fk": {
+          "name": "personal_shelf_books_book_id_books_id_fk",
+          "tableFrom": "personal_shelf_books",
+          "tableTo": "books",
+          "columnsFrom": [
+            "book_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "personal_shelf_books_shelf_id_book_id_pk": {
+          "columns": [
+            "shelf_id",
+            "book_id"
+          ],
+          "name": "personal_shelf_books_shelf_id_book_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "personal_shelves": {
+      "name": "personal_shelves",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'custom'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        }
+      },
+      "indexes": {
+        "personal_shelves_name_idx": {
+          "name": "personal_shelves_name_idx",
+          "columns": [
+            "user_id",
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "personal_shelves_user_id_users_id_fk": {
+          "name": "personal_shelves_user_id_users_id_fk",
+          "tableFrom": "personal_shelves",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "reading_challenges": {
+      "name": "reading_challenges",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target": {
+          "name": "target",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "reading_challenges_user_id_users_id_fk": {
+          "name": "reading_challenges_user_id_users_id_fk",
+          "tableFrom": "reading_challenges",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "reading_challenges_user_id_year_pk": {
+          "columns": [
+            "user_id",
+            "year"
+          ],
+          "name": "reading_challenges_user_id_year_pk"
+        }
+      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     }

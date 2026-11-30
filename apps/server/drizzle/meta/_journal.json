@@ -131,8 +131,15 @@
     {
       "idx": 18,
       "version": "6",
-      "when": 1796067922273,
-      "tag": "0018_bookclub",
+      "when": 1796067042429,
+      "tag": "0018_personal",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796081510321,
+      "tag": "0019_bookclub",
       "breakpoints": true
     }
   ]

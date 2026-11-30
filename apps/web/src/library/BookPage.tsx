@@ -16,6 +16,7 @@ import { BookClubCard } from "../bookclub/BookClub"; // family book club
 import { useSession } from "../app/session";
 import { useBookEditor, useBookEdited } from "../admin/BookEditHost";
 import { ApproveForKids } from "../family/approved"; // families: parent approved
+import { BookReviewsSection, FollowAuthors, ShelfButtons } from "../personal/BookControls"; // ws/personal
 
 export function BookPage() {
   const { id = "" } = useParams();
@@ -77,6 +78,7 @@ export function BookPage() {
           ))}
           {book.publishedYear ? ` · ${book.publishedYear}` : ""}
         </p>
+        {!me?.isKid && book.authors?.length ? <FollowAuthors authors={book.authors} /> : null}
         {book.series?.map((s) => (
           <p key={s.id}>
             <Link className="bb-link" to={`/series/${encodeURIComponent(s.id)}`}>
@@ -106,6 +108,7 @@ export function BookPage() {
               Read in Kindle
             </a>
           )}
+          <ShelfButtons bookId={book.id} />
           <OfflineButton book={book} />
           <ListenButton book={book} />
           <SendToKindleButton book={book} />
@@ -149,6 +152,7 @@ export function BookPage() {
           )}
         </dl>
       </div>
+      <BookReviewsSection bookId={book.id} kid={me?.isKid} />
       <BookClubCard bookId={book.id} />
       <MoreLikeThis bookId={book.id} kid={me?.isKid} />
     </div>

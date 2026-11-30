@@ -53,7 +53,7 @@ test("Dad saves a book on his phone and reads it with no signal", async ({ page,
   await expect(page.locator(".bb-saved-info").getByText(BOOKS.adult.title)).toBeVisible();
 
   await page.getByRole("link", { name: "Read", exact: true }).first().click();
-  await expect(page.getByText(/loc \d+ of \d+/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/left in chapter|loc \d+ of \d+/)).toBeVisible({ timeout: 15_000 });
 
   // A page that was only looked at also opens; its file was never saved, so it can't be read.
   await page.goto(`/book/${w.books.kids.id}`);

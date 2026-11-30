@@ -37,6 +37,8 @@ Goal: the family reads in Bookbandit every day and Calibre-Web is switched off.
 
 - [x] Web reader for EPUB, AZW3/MOBI, FB2, CBZ (foliate-js) and PDF (pdf.js) with progress sync
 
+- [x] Reader essentials: highlights and notes, search inside a book, footnote pop-ups, time left in chapter, margins/justification/hyphenation/paragraph spacing, tap the middle to hide the toolbars (`ws/web`)
+
 - [x] Theme system: Dark, Nuclear, Retro, Pink, School, Gaming, Dinosaur, Storm (`ws/web`)
 
 - [x] Barnaby branding: logo, icon, empty states (`ws/web`)
@@ -156,6 +158,12 @@ Goal: things no other self-hosted library does for a family.
 - [x] Barnaby's spoiler-free "story so far" and who's who, up to the reader's position (`ws/ai`)
 
 - [x] Family book club: where everyone is, shared margin notes and replies, notes ahead of you hidden; parents can read a kid's highlights (`bookclub`)
+
+## Personal library
+
+Goal: what Goodreads, StoryGraph and Kindle do for a grown-up's own reading.
+
+- [x] Want to read and own shelves, star ratings and reviews shown to the family, followed authors, grown-up reading stats and year in review with a reading challenge, notifications (`ws/personal`)
 
 ## Owner checks on real devices
 

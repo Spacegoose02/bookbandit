@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { FoliateLocation, FoliateView } from "foliate-js/view.js";
+import { Overlayer } from "foliate-js/overlayer.js";
 import { api, ApiError } from "../api/client";
 import type { Bookmark, BookDetail } from "../api/types";
 import { useSession } from "../app/session";
@@ -14,10 +15,50 @@ import { readerCss } from "./readerCss";
 import { ReadingTimer } from "./readingTimer";
 import { useReaderPrefs } from "./useReaderPrefs";
 import { ReadAloudLayer } from "../readaloud/ReadAloudLayer"; // ws/readaloud hook
+import {
+  clipHighlightText,
+  footerLabel,
+  highlightCss,
+  isHighlight,
+  nextFooterMode,
+  tapZone,
+  type FooterMode,
+  type HighlightColor,
+} from "./annotations";
+import { FootnotePopup } from "./FootnotePopup";
+import { isFootnoteLink, loadFootnoteText } from "./footnotes";
+import { HighlightMenu, type Anchor } from "./HighlightMenu";
+import { NotesPanel } from "./NotesPanel";
+import { SearchPanel } from "./SearchPanel";
+import { LINE_WIDTHS } from "./readerCss";
+import "./reader-essentials.css";
 import { atParam, ListenHereButton, ReaderHandoffOffer } from "../handoff/Handoff"; // listen/read switching
-import { ReaderClubButton } from "../bookclub/BookClub"; // family book club
+import { ReaderClubButton, ShareToClubButtons } from "../bookclub/BookClub"; // family book club
 
-type Panel = null | "settings" | "bookmarks" | "contents";
+type Panel = null | "settings" | "bookmarks" | "contents" | "search";
+
+/** The pop-up over selected text (new highlight) or a tapped highlight (existing). */
+type SelMenu =
+  | { kind: "new"; cfi: string; text: string; anchor: Anchor; startEditing?: boolean }
+  | { kind: "existing"; id: string; anchor: Anchor; startEditing?: boolean };
+
+/** Page coordinates of a range inside one of foliate's iframes. */
+function rangeAnchor(doc: Document, range: Range): Anchor {
+  const frame = doc.defaultView?.frameElement?.getBoundingClientRect();
+  const r = range.getBoundingClientRect();
+  const dx = frame?.left ?? 0;
+  const dy = frame?.top ?? 0;
+  return { x: dx + r.left + r.width / 2, top: dy + r.top, bottom: dy + r.bottom };
+}
+
+function loadFooterMode(): FooterMode {
+  try {
+    const v = localStorage.getItem("bb-reader-footer");
+    return v === "book" || v === "location" ? v : "chapter";
+  } catch {
+    return "chapter";
+  }
+}
 
 function deviceName(): string {
   try {
@@ -46,6 +87,14 @@ export function ReaderPage() {
   const [chrome, setChrome] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [selMenu, setSelMenu] = useState<SelMenu | null>(null);
+  const [footnote, setFootnote] = useState<{ anchor: Anchor; href: string; text: string | null } | null>(null);
+  const [searchSeed, setSearchSeed] = useState("");
+  const [footerMode, setFooterMode] = useState<FooterMode>(loadFooterMode);
+  // Event listeners inside the book's iframes outlive renders, so they read the latest state here.
+  const live = useRef({ bookmarks, selMenu, footnote, panel, kid, flow: prefs.flow, lastTap: 0 });
+  live.current = { ...live.current, bookmarks, selMenu, footnote, panel, kid, flow: prefs.flow };
+  const stageRef = useRef<HTMLDivElement>(null);
   const pdfRef = useRef<PdfView | null>(null);
   const [pdfPos, setPdfPos] = useState<PdfPosition | null>(null);
   const isPdf = pdfPos !== null || pdfRef.current !== null;
@@ -124,8 +173,42 @@ export function ReaderPage() {
         if (detail.cfi) sync.report({ kind: "epub", cfi: detail.cfi, percent: detail.fraction ?? 0 }, detail.fraction >= 0.995);
       });
       view.addEventListener("load", (e) => {
-        const doc = (e as CustomEvent<{ doc: Document }>).detail.doc;
+        const { doc, index } = (e as CustomEvent<{ doc: Document; index: number }>).detail;
         doc.addEventListener("keydown", onKey);
+        attachDocRef.current(doc, index);
+      });
+      // Highlights: draw each one in its color whenever its chapter is laid out.
+      view.addEventListener("draw-annotation", (e) => {
+        const { draw, annotation } = (e as CustomEvent<{ draw: (f: typeof Overlayer.highlight, o: object) => void; annotation: { color?: string } }>).detail;
+        draw(Overlayer.highlight, { color: highlightCss(annotation.color) });
+      });
+      view.addEventListener("create-overlay", (e) => {
+        const { index } = (e as CustomEvent<{ index: number }>).detail;
+        for (const h of live.current.bookmarks.filter(isHighlight)) {
+          if (view.resolveNavigation(h.locator.cfi)?.index === index) void view.addAnnotation({ value: h.locator.cfi, color: h.color ?? undefined });
+        }
+      });
+      view.addEventListener("show-annotation", (e) => {
+        const { value, range } = (e as CustomEvent<{ value: string; range: Range }>).detail;
+        const h = live.current.bookmarks.find((b) => isHighlight(b) && b.locator.cfi === value);
+        if (!h) return;
+        live.current.lastTap = Date.now();
+        const doc = range.startContainer.ownerDocument;
+        if (doc) setSelMenu({ kind: "existing", id: h.id, anchor: rangeAnchor(doc, range) });
+      });
+      // Footnotes open in a pop-up instead of jumping away.
+      view.addEventListener("link", (e) => {
+        const { a, href } = (e as CustomEvent<{ a: HTMLAnchorElement; href: string }>).detail;
+        live.current.lastTap = Date.now();
+        if (!isFootnoteLink(a)) return;
+        e.preventDefault();
+        const range = a.ownerDocument.createRange();
+        range.selectNodeContents(a);
+        setFootnote({ anchor: rangeAnchor(a.ownerDocument, range), href, text: null });
+        loadFootnoteText(view, href).then(
+          (text) => setFootnote((f) => (f && f.href === href ? { ...f, text: text ?? "This note couldn't be shown here. Use “Go to note” to open it." } : f)),
+          () => setFootnote((f) => (f && f.href === href ? { ...f, text: "This note couldn't be shown here. Use “Go to note” to open it." } : f)),
+        );
       });
 
       try {
@@ -149,7 +232,15 @@ export function ReaderPage() {
       if (openAt == null && cfi && start?.fromDevice && start.fromDevice !== deviceName())
         setToast(kid ? "Here's where you stopped!" : `Picked up where you left off on ${start.fromDevice}`);
       setStatus("ready");
-      api.bookmarks(id).then((b) => !disposed && setBookmarks(b), () => undefined);
+      api.bookmarks(id).then(
+        (b) => {
+          if (disposed) return;
+          setBookmarks(b);
+          live.current.bookmarks = b;
+          for (const h of b.filter(isHighlight)) void view.addAnnotation({ value: h.locator.cfi, color: h.color ?? undefined });
+        },
+        () => undefined,
+      );
     })();
 
     const onHide = () => {
@@ -192,10 +283,10 @@ export function ReaderPage() {
       if (!view?.renderer) return;
       view.renderer.setStyles?.(readerCss(theme, prefs));
       view.renderer.setAttribute("flow", prefs.flow);
-      view.renderer.setAttribute("gap", "6%");
+      view.renderer.setAttribute("gap", `${prefs.margin}%`);
       view.renderer.setAttribute("margin", kid ? "56px" : "48px");
-      view.renderer.setAttribute("max-inline-size", kid ? "900px" : "720px");
-      view.renderer.setAttribute("max-column-count", kid ? "1" : "2");
+      view.renderer.setAttribute("max-inline-size", kid ? "900px" : `${LINE_WIDTHS[prefs.lineWidth]}px`);
+      view.renderer.setAttribute("max-column-count", kid || !prefs.twoColumns ? "1" : "2");
     },
     [theme, prefs, kid],
   );
@@ -208,9 +299,15 @@ export function ReaderPage() {
   const next = useCallback(() => (pdfRef.current ? pdfRef.current.next() : void viewRef.current?.goRight()), []);
   const onKey = useCallback(
     (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "Escape" && t?.closest?.("input, textarea, select, [contenteditable]")) return; // typing a note or a search
       if (e.key === "ArrowLeft" || e.key === "PageUp") prev();
       else if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") next();
-      else if (e.key === "Escape") setPanel(null);
+      else if (e.key === "Escape") {
+        setPanel(null);
+        setSelMenu(null);
+        setFootnote(null);
+      }
     },
     [prev, next],
   );
@@ -218,6 +315,160 @@ export function ReaderPage() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onKey]);
+
+  // --- selection, taps and highlights inside the book --------------------------
+  const toggleChrome = useCallback(() => {
+    setChrome((c) => {
+      if (c) {
+        try {
+          if (!localStorage.getItem("bb-reader-tap-hint")) {
+            localStorage.setItem("bb-reader-tap-hint", "1");
+            setToast("Tap the middle of the page to bring the toolbar back");
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      return !c;
+    });
+  }, []);
+
+  /** Wire up one chapter's document: text selection opens the highlight menu, taps hide the bars. */
+  const attachDoc = useCallback(
+    (doc: Document, index: number) => {
+      let down = false;
+      let lastDbl = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const check = () => {
+        const view = viewRef.current;
+        const sel = doc.getSelection();
+        if (!view || live.current.kid) return;
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+          setSelMenu((m) => (m?.kind === "new" ? null : m));
+          return;
+        }
+        if (Date.now() - lastDbl < 700) return; // double-click is word help (read-aloud layer)
+        const range = sel.getRangeAt(0);
+        const text = clipHighlightText(sel.toString());
+        if (!text) return;
+        let cfi: string;
+        try {
+          cfi = view.getCFI(index, range);
+        } catch {
+          return;
+        }
+        setFootnote(null);
+        setSelMenu({ kind: "new", cfi, text, anchor: rangeAnchor(doc, range) });
+      };
+      const schedule = (ms: number) => {
+        clearTimeout(timer);
+        timer = setTimeout(check, ms);
+      };
+      doc.addEventListener("pointerdown", () => (down = true));
+      doc.addEventListener("pointerup", () => {
+        down = false;
+        schedule(30);
+      });
+      doc.addEventListener("dblclick", () => (lastDbl = Date.now()));
+      doc.addEventListener("selectionchange", () => {
+        if (!down) schedule(450);
+      });
+      doc.addEventListener("click", (e) => {
+        if (e.defaultPrevented || (e.target as Element | null)?.closest?.("a[href]")) return;
+        const sel = doc.getSelection();
+        if (sel && !sel.isCollapsed) return;
+        // Let foliate's highlight hit-test (same click) run first.
+        setTimeout(() => {
+          const l = live.current;
+          if (Date.now() - l.lastTap < 300) return;
+          if (l.selMenu || l.footnote) {
+            setSelMenu(null);
+            setFootnote(null);
+            return;
+          }
+          if (l.panel) {
+            setPanel(null);
+            return;
+          }
+          if (l.kid) return; // kids tap words for help; their page buttons are always on screen
+          const stage = stageRef.current?.getBoundingClientRect();
+          const frame = doc.defaultView?.frameElement?.getBoundingClientRect();
+          if (!stage) return;
+          const zone = tapZone((frame?.left ?? 0) + e.clientX, stage.left, stage.width);
+          if (zone === "middle") toggleChrome();
+          else if ((e as PointerEvent).pointerType === "touch" && l.flow === "paginated") {
+            if (zone === "prev") void viewRef.current?.goLeft();
+            else void viewRef.current?.goRight();
+          }
+        }, 0);
+      });
+    },
+    [toggleChrome],
+  );
+  // Search outlines stay on the page only while the search panel is open.
+  useEffect(() => {
+    if (panel !== "search") viewRef.current?.clearSearch?.();
+  }, [panel]);
+
+  const attachDocRef = useRef(attachDoc);
+  attachDocRef.current = attachDoc;
+
+  const selHighlight = selMenu?.kind === "existing" ? bookmarks.find((b) => b.id === selMenu.id) : undefined;
+  const closeSel = useCallback(() => {
+    setSelMenu(null);
+    viewRef.current?.deselect();
+  }, []);
+
+  const createHighlight = async (cfi: string, text: string, color: HighlightColor, note: string | null) => {
+    const view = viewRef.current;
+    try {
+      const b = await api.addBookmark({
+        bookId: id,
+        kind: "highlight",
+        locator: { kind: "epub", cfi, percent: loc?.fraction ?? 0 },
+        text,
+        note,
+        color,
+      });
+      setBookmarks((bs) => [...bs, b]);
+      live.current.bookmarks = [...live.current.bookmarks, b];
+      void view?.addAnnotation({ value: cfi, color });
+      return b;
+    } catch {
+      setToast("Couldn't save the highlight");
+      return null;
+    }
+  };
+
+  const updateHighlight = async (h: Bookmark, patch: { note?: string | null; color?: string | null }) => {
+    const optimistic = { ...h, ...patch };
+    setBookmarks((bs) => bs.map((b) => (b.id === h.id ? optimistic : b)));
+    if (patch.color && isHighlight(h)) void viewRef.current?.addAnnotation({ value: h.locator.cfi, color: patch.color });
+    try {
+      await api.updateBookmark(h.id, patch);
+    } catch {
+      setBookmarks((bs) => bs.map((b) => (b.id === h.id ? h : b)));
+      if (patch.color && isHighlight(h)) void viewRef.current?.addAnnotation({ value: h.locator.cfi, color: h.color ?? undefined });
+      setToast("Couldn't save that change");
+    }
+  };
+
+  const deleteMark = (b: Bookmark) => {
+    setBookmarks((bs) => bs.filter((x) => x.id !== b.id));
+    if (isHighlight(b)) void viewRef.current?.deleteAnnotation({ value: b.locator.cfi });
+    api.deleteBookmark(b.id).catch(() => {
+      setBookmarks((bs) => [...bs, b]);
+      if (isHighlight(b)) void viewRef.current?.addAnnotation({ value: b.locator.cfi, color: b.color ?? undefined });
+      setToast("Couldn't delete that");
+    });
+  };
+
+  const copyText = (text: string) => {
+    void navigator.clipboard?.writeText(text).then(
+      () => setToast("Copied"),
+      () => setToast("Couldn't copy"),
+    );
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -227,9 +478,9 @@ export function ReaderPage() {
 
   // --- bookmarks -------------------------------------------------------------
   const here = pdfPos
-    ? bookmarks.find((b) => b.locator.kind === "page" && b.locator.page === pdfPos.page)
+    ? bookmarks.find((b) => b.kind === "bookmark" && b.locator.kind === "page" && b.locator.page === pdfPos.page)
     : loc?.cfi
-      ? bookmarks.find((b) => b.locator.kind === "epub" && b.locator.cfi === loc.cfi)
+      ? bookmarks.find((b) => b.kind === "bookmark" && b.locator.kind === "epub" && b.locator.cfi === loc.cfi)
       : undefined;
   const toggleBookmark = async () => {
     if (!pdfPos && !loc?.cfi) return;
@@ -310,8 +561,13 @@ export function ReaderPage() {
         <button className="bb-icon-btn" aria-label={here ? "Remove bookmark" : "Bookmark this page"} aria-pressed={!!here} onClick={toggleBookmark}>
           {kid ? (here ? "⭐" : "☆") : here ? "🔖" : "📑"}
         </button>
+        {!kid && !pdfPos && (
+          <button className="bb-icon-btn" aria-label="Search this book" aria-pressed={panel === "search"} onClick={() => setPanel(panel === "search" ? null : "search")}>
+            🔍
+          </button>
+        )}
         {!kid && (
-          <button className="bb-icon-btn" aria-label="Bookmarks" aria-pressed={panel === "bookmarks"} onClick={() => setPanel(panel === "bookmarks" ? null : "bookmarks")}>
+          <button className="bb-icon-btn" aria-label="Highlights, notes and bookmarks" aria-pressed={panel === "bookmarks"} onClick={() => setPanel(panel === "bookmarks" ? null : "bookmarks")}>
             ★
           </button>
         )}
@@ -320,8 +576,17 @@ export function ReaderPage() {
         </button>
       </header>
 
-      <div className="bb-reader-stage">
-        <div ref={hostRef} className={isPdf ? "bb-pdf-host" : "bb-reader-host"} />
+      <div className="bb-reader-stage" ref={stageRef}>
+        <div
+          ref={hostRef}
+          className={isPdf ? "bb-pdf-host" : "bb-reader-host"}
+          onClick={(e) => {
+            // EPUB taps are handled inside the book's own document (attachDoc); this covers PDFs.
+            if (!isPdf || kid) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            if (tapZone(e.clientX, r.left, r.width) === "middle") toggleChrome();
+          }}
+        />
         {status === "loading" && <div className="bb-reader-loading">Opening book…</div>}
         <button className="bb-turn bb-turn-prev" onClick={prev} aria-label="Previous page">
           <span aria-hidden>‹</span>
@@ -329,7 +594,7 @@ export function ReaderPage() {
         <button className="bb-turn bb-turn-next" onClick={next} aria-label="Next page">
           <span aria-hidden>›</span>
         </button>
-        <button className="bb-immersive-toggle" onClick={() => setChrome((c) => !c)} aria-label={chrome ? "Hide toolbar" : "Show toolbar"} />
+        <button className="bb-immersive-toggle" onClick={toggleChrome} aria-label={chrome ? "Hide toolbar" : "Show toolbar"} />
       </div>
 
       <footer className="bb-reader-foot">
@@ -353,11 +618,25 @@ export function ReaderPage() {
                   else void viewRef.current?.goToFraction(f);
                 }}
               />
-              <span className="bb-muted bb-small">
-                {pdfPos
-                  ? `Page ${pdfPos.page + 1} of ${pdfPos.total}`
-                  : `${pct}%${loc?.location ? ` · loc ${loc.location.current + 1} of ${loc.location.total}` : ""}`}
-              </span>
+              {pdfPos ? (
+                <span className="bb-muted bb-small">{`Page ${pdfPos.page + 1} of ${pdfPos.total}`}</span>
+              ) : (
+                <button
+                  className="bb-foot-label"
+                  title="Switch between time left in the chapter, in the book, and location"
+                  onClick={() => {
+                    const m = nextFooterMode(footerMode);
+                    setFooterMode(m);
+                    try {
+                      localStorage.setItem("bb-reader-footer", m);
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                >
+                  {footerLabel(footerMode, loc)}
+                </button>
+              )}
             </>
           )}
       </footer>
@@ -399,6 +678,41 @@ export function ReaderPage() {
                     <input type="checkbox" checked={prefs.flow === "scrolled"} onChange={(e) => setPrefs({ flow: e.target.checked ? "scrolled" : "paginated" })} />
                     <span>Scroll instead of turning pages</span>
                   </label>
+                  {!pdfPos && (
+                    <>
+                      <h2>Page layout</h2>
+                      <label className="bb-field">
+                        <span>Margins</span>
+                        <input type="range" min={0} max={15} step={1} value={prefs.margin} aria-valuetext={`${prefs.margin}%`} onChange={(e) => setPrefs({ margin: Number(e.target.value) })} />
+                      </label>
+                      <div className="bb-field">
+                        <span>Line width</span>
+                        <div className="bb-segmented" role="group" aria-label="Line width">
+                          {(["narrow", "medium", "wide"] as const).map((w) => (
+                            <button key={w} aria-pressed={prefs.lineWidth === w} onClick={() => setPrefs({ lineWidth: w })}>
+                              {w[0]!.toUpperCase() + w.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <label className="bb-field">
+                        <span>Space between paragraphs</span>
+                        <input type="range" min={0} max={1.5} step={0.1} value={prefs.paragraphSpacing} onChange={(e) => setPrefs({ paragraphSpacing: Number(e.target.value) })} />
+                      </label>
+                      <label className="bb-field bb-field-inline">
+                        <input type="checkbox" checked={prefs.justify} onChange={(e) => setPrefs({ justify: e.target.checked })} />
+                        <span>Justify text (even right edge)</span>
+                      </label>
+                      <label className="bb-field bb-field-inline">
+                        <input type="checkbox" checked={prefs.hyphenate} onChange={(e) => setPrefs({ hyphenate: e.target.checked })} />
+                        <span>Hyphenate long words</span>
+                      </label>
+                      <label className="bb-field bb-field-inline">
+                        <input type="checkbox" checked={prefs.twoColumns} onChange={(e) => setPrefs({ twoColumns: e.target.checked })} />
+                        <span>Two pages side by side on wide screens</span>
+                      </label>
+                    </>
+                  )}
                 </>
               )}
               <h2>Colors</h2>
@@ -406,41 +720,27 @@ export function ReaderPage() {
             </div>
           )}
           {panel === "bookmarks" && (
-            <div className="bb-panel-body">
-              <h2>Bookmarks</h2>
-              {bookmarks.length === 0 && <p className="bb-muted">No bookmarks yet. Tap 📑 to mark a page.</p>}
-              <ul className="bb-list">
-                {[...bookmarks]
-                  .sort((a, b) => sortKey(a.locator) - sortKey(b.locator))
-                  .map((b) => (
-                    <li key={b.id}>
-                      <button
-                        className="bb-list-btn"
-                        onClick={() => {
-                          if (b.locator.kind === "epub") void viewRef.current?.goTo(b.locator.cfi);
-                          else if (b.locator.kind === "page") void pdfRef.current?.goTo(b.locator.page);
-                          setPanel(null);
-                        }}
-                      >
-                        <strong>{b.text ?? "Bookmark"}</strong>
-                        <span className="bb-muted">
-                          {b.locator.kind === "epub" ? `${Math.round(b.locator.percent * 100)}%` : b.locator.kind === "page" ? `p. ${b.locator.page + 1}` : ""}
-                        </span>
-                      </button>
-                      <button
-                        className="bb-icon-btn"
-                        aria-label="Delete bookmark"
-                        onClick={() => {
-                          setBookmarks((bs) => bs.filter((x) => x.id !== b.id));
-                          void api.deleteBookmark(b.id);
-                        }}
-                      >
-                        🗑
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </div>
+            <NotesPanel
+              items={[...bookmarks].sort((a, b) => sortKey(a.locator) - sortKey(b.locator))}
+              onGo={(b) => {
+                if (b.locator.kind === "epub") void viewRef.current?.goTo(b.locator.cfi);
+                else if (b.locator.kind === "page") void pdfRef.current?.goTo(b.locator.page);
+                setPanel(null);
+              }}
+              onDelete={deleteMark}
+              onSaveNote={(b, note) => void updateHighlight(b, { note: note || null })}
+            />
+          )}
+          {panel === "search" && (
+            <SearchPanel
+              key={searchSeed}
+              view={viewRef.current}
+              initialQuery={searchSeed}
+              onPick={(cfi) => {
+                void viewRef.current?.goTo(cfi);
+                if (window.innerWidth < 720) setPanel(null);
+              }}
+            />
           )}
           {panel === "contents" && (
             <div className="bb-panel-body">
@@ -458,6 +758,52 @@ export function ReaderPage() {
         </aside>
       )}
 
+      {selMenu && (selMenu.kind === "new" || selHighlight) && (
+        <HighlightMenu
+          key={selMenu.kind === "new" ? selMenu.cfi : selMenu.id}
+          anchor={selMenu.anchor}
+          color={selHighlight?.color ?? null}
+          note={selHighlight?.note ?? null}
+          startEditing={selMenu.startEditing}
+          onClose={closeSel}
+          onColor={(color) => {
+            if (selMenu.kind === "new") void createHighlight(selMenu.cfi, selMenu.text, color, null);
+            else if (selHighlight) void updateHighlight(selHighlight, { color });
+            closeSel();
+          }}
+          onSaveNote={(note) => {
+            if (selMenu.kind === "new") void createHighlight(selMenu.cfi, selMenu.text, "yellow", note || null);
+            else if (selHighlight) void updateHighlight(selHighlight, { note: note || null });
+            closeSel();
+          }}
+          onCopy={() => {
+            copyText(selMenu.kind === "new" ? selMenu.text : (selHighlight?.text ?? ""));
+            closeSel();
+          }}
+          onSearch={
+            selMenu.kind === "new"
+              ? () => {
+                  setSearchSeed(selMenu.text.slice(0, 120));
+                  setPanel("search");
+                  closeSel();
+                }
+              : undefined
+          }
+          onDelete={selHighlight ? () => (deleteMark(selHighlight), closeSel()) : undefined}
+          extra={selHighlight ? <ShareToClubButtons bookId={id} bookmarkId={selHighlight.id} onShared={(m) => (setToast(m), closeSel())} /> : undefined}
+        />
+      )}
+      {footnote && (
+        <FootnotePopup
+          anchor={footnote.anchor}
+          text={footnote.text}
+          onClose={() => setFootnote(null)}
+          onGoTo={() => {
+            void viewRef.current?.goTo(footnote.href);
+            setFootnote(null);
+          }}
+        />
+      )}
       <ReadAloudLayer bookId={id} viewRef={viewRef} ready={status === "ready" && !pdfPos} /> {/* ws/readaloud hook: read aloud, word help, quizzes */}
       <ReaderHandoffOffer
         bookId={id}

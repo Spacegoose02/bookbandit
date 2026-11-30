@@ -44,6 +44,8 @@ import { HealthPage } from "./librarian/HealthPage";
 import { DuplicatesPage } from "./librarian/DuplicatesPage";
 import { BooksPage } from "./librarian/BooksPage";
 import { ConvertPage } from "./librarian/ConvertPage";
+import { MyBooksPage } from "./personal/MyBooksPage"; // ws/personal
+import { NotificationsPage } from "./personal/Notifications"; // ws/personal
 import { SavedPage } from "./offline/SavedPage";
 
 export function App() {
@@ -87,6 +89,13 @@ export function App() {
         <Route path="settings/ereaders" element={<EreadersPage />} />
         <Route path="saved" element={<SavedPage />} />
         <Route path="readaloud/settings" element={<NarrationSettingsPage />} /> {/* ws/readaloud */}
+        {/* ws/personal */}
+        <Route path="my" element={<MyBooksPage tab="shelves" />} />
+        <Route path="my/shelf/:shelfId" element={<MyBooksPage tab="shelves" />} />
+        <Route path="my/stats" element={<MyBooksPage tab="stats" />} />
+        <Route path="my/ratings" element={<MyBooksPage tab="ratings" />} />
+        <Route path="my/authors" element={<MyBooksPage tab="authors" />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="admin" element={<AdminLayout area="admin" />}>
           <Route index element={<AdminHome />} />
           <Route path="inbox" element={<InboxPage />} />

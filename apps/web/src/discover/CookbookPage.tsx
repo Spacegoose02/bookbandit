@@ -7,7 +7,7 @@ import { useSession } from "../app/session";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import { pickReadableFile } from "../reader/formats";
 import { defaultDeviceName, ProgressSync, resolveStartPosition } from "../reader/progressSync";
-import { readerCss, type ReaderPrefs } from "../reader/readerCss";
+import { DEFAULT_PREFS, readerCss, type ReaderPrefs } from "../reader/readerCss";
 import { flattenRecipes, type Recipe } from "./recipes";
 import { useWakeLock } from "./useWakeLock";
 import { SendToKitchen, useKitchenLinked } from "../family-apps/SendToKitchen";
@@ -47,7 +47,7 @@ export function CookbookPage() {
   const [listOpen, setListOpen] = useState(false);
   const awake = useWakeLock(status === "ready");
 
-  const prefs: ReaderPrefs = useMemo(() => ({ fontSize: size, lineHeight: 1.7, fontFamily: "sans", flow: "scrolled" }), [size]);
+  const prefs: ReaderPrefs = useMemo(() => ({ ...DEFAULT_PREFS, fontSize: size, lineHeight: 1.7, fontFamily: "sans", flow: "scrolled" }), [size]);
   const apply = useCallback(
     (view: FoliateView | null = viewRef.current) => {
       if (!view?.renderer) return;

@@ -1,0 +1,175 @@
+/* Reader essentials: highlight menu, footnote pop-up, search, notes, layout settings, footer label. */
+
+.bb-hl-menu,
+.bb-footnote {
+  position: fixed;
+  z-index: 30;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 10px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+  color: var(--bb-text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.bb-hl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bb-hl-actions {
+  margin-top: 8px;
+}
+.bb-hl-actions .bb-btn,
+.bb-footnote .bb-btn {
+  min-height: 40px;
+  padding: 0 12px;
+}
+.bb-hl-swatch {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.bb-hl-swatch[aria-pressed="true"] {
+  border-color: var(--bb-text);
+  box-shadow: inset 0 0 0 2px var(--bb-surface);
+}
+.bb-hl-note {
+  display: grid;
+  gap: 8px;
+  min-width: min(320px, calc(100vw - 40px));
+}
+.bb-hl-note textarea {
+  resize: vertical;
+  font: inherit;
+}
+.bb-hl-note-text {
+  margin: 8px 0 0;
+  max-height: 8em;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 0.92rem;
+}
+
+.bb-footnote p {
+  margin: 0 0 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+/* Search */
+.bb-search-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.bb-search-form .bb-input {
+  flex: 1;
+  min-width: 0;
+}
+.bb-search-group h3 {
+  margin: 14px 0 4px;
+  font-size: 0.9rem;
+  color: var(--bb-muted);
+}
+.bb-search-hit {
+  display: block;
+  line-height: 1.4;
+  font-size: 0.92rem;
+}
+.bb-search-hit mark {
+  background: color-mix(in srgb, var(--bb-accent) 45%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+/* Highlights and notes */
+.bb-notes .bb-note-item {
+  display: block;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bb-border);
+}
+.bb-note-quote {
+  display: flex;
+  border-left: 4px solid;
+  border-radius: 0 var(--bb-radius) var(--bb-radius) 0;
+}
+.bb-note-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-style: italic;
+}
+.bb-note-note {
+  margin: 4px 10px 0 14px;
+  white-space: pre-wrap;
+}
+.bb-note-tools {
+  display: flex;
+  gap: 12px;
+  margin-left: 10px;
+}
+.bb-note-tools .bb-link-btn {
+  min-height: 36px;
+  font-size: 0.9rem;
+}
+
+/* Layout settings */
+.bb-segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface-2);
+}
+.bb-segmented button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: calc(var(--bb-radius) - 4px);
+  background: transparent;
+  color: var(--bb-text);
+  font: inherit;
+  cursor: pointer;
+}
+.bb-segmented button[aria-pressed="true"] {
+  background: var(--bb-accent);
+  color: var(--bb-accent-text);
+  font-weight: 700;
+}
+
+/* Footer: clicking the label cycles chapter time, book time and location. */
+.bb-foot-label {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bb-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bb-foot-label:hover {
+  background: var(--bb-surface-2);
+}
+@media (max-width: 480px) {
+  .bb-foot-label {
+    white-space: normal;
+    text-align: right;
+    max-width: 52%;
+  }
+}
+
+/* Keep the page in the middle row when the toolbars are hidden; otherwise it slides into the
+   header's auto-sized row and collapses to nothing. */
+.bb-reader > .bb-reader-stage {
+  grid-row: 2;
+}

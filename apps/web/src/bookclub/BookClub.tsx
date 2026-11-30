@@ -432,3 +432,32 @@ export function ReaderClubButton({
     </>
   );
 }
+
+/**
+ * Highlight menu action: share this highlight with the book's club ("Share to <club>" for each
+ * club). Nothing shows when the book has no club.
+ */
+export function ShareToClubButtons({ bookId, bookmarkId, onShared }: { bookId: string; bookmarkId: string; onShared(message: string): void }) {
+  const [clubs, setClubs] = useState<Club[]>([]);
+  useEffect(() => {
+    clubApi.clubs(bookId).then(setClubs, () => setClubs([]));
+  }, [bookId]);
+  return (
+    <>
+      {clubs.map((c) => (
+        <button
+          key={c.id}
+          className="bb-btn"
+          onClick={() =>
+            void clubApi.share(c.id, { bookmarkId }).then(
+              () => onShared(`Shared with ${c.name}`),
+              () => onShared("Couldn't share that"),
+            )
+          }
+        >
+          👥 {clubs.length > 1 ? c.name : "Share to book club"}
+        </button>
+      ))}
+    </>
+  );
+}
