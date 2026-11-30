@@ -33,7 +33,7 @@ for (const vp of [
     await page.goto(`/book/${w.books.adult.id}`);
     await page.getByRole("link", { name: /^(Read|Keep reading)/ }).first().click();
     await expect(page.getByRole("button", { name: "Close book" })).toBeVisible();
-    await expect(page.getByText(/loc \d+ of \d+/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/left in chapter|loc \d+ of \d+/)).toBeVisible({ timeout: 15_000 });
     // Bookmarks also make their ids in the browser.
     await page.getByRole("button", { name: "Bookmark this page" }).click();
     await expect(page.getByRole("button", { name: "Remove bookmark" })).toBeVisible();
