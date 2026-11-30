@@ -7,6 +7,10 @@ import { SessionProvider } from "./app/session";
 import { BookEditHost } from "./admin/BookEditHost";
 import { BedtimeScreen } from "./kid/Bedtime";
 import "./styles.css";
+import "./app/phone.css";
+import { registerServiceWorker } from "./offline/register";
+
+registerServiceWorker();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

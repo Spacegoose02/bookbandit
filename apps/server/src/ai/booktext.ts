@@ -12,6 +12,8 @@ type Node = Record<string, unknown>;
 export interface TextExcerpt {
   /** Start of the book, so names and setting are known. Empty when it overlaps `recent`. */
   opening: string;
+  /** Passages from between the opening and `recent`, in order (story-so-far recaps). */
+  middle?: string[];
   /** The text just before the reader's position. */
   recent: string;
   /** 0..1 position the excerpt stops at. */
@@ -101,18 +103,45 @@ export function excerptUpTo(text: string, percent: number, budget = 24_000): Tex
   return { opening: before.slice(0, openingLen), recent: before.slice(before.length - (budget - openingLen)), upTo };
 }
 
+/**
+ * For a "story so far" recap: the opening, evenly spaced passages from everything in between, and
+ * the most recent part, all from before `percent`, within `budget` characters. Nothing after the
+ * reader's position is ever included.
+ */
+export function recapExcerptUpTo(text: string, percent: number, budget = 40_000, passages = 8): TextExcerpt {
+  const upTo = Math.min(1, Math.max(0, percent));
+  const before = text.slice(0, Math.floor(text.length * upTo));
+  if (before.length <= budget) return { opening: "", recent: before, upTo };
+  const openingLen = Math.floor(budget * 0.15);
+  const recentLen = Math.floor(budget * 0.35);
+  const middleStart = openingLen;
+  const middleEnd = before.length - recentLen;
+  const each = Math.floor((budget - openingLen - recentLen) / passages);
+  const middle: string[] = [];
+  const span = middleEnd - middleStart;
+  if (span > each) {
+    for (let i = 0; i < passages; i++) {
+      const at = middleStart + Math.floor(((i + 0.5) / passages) * span - each / 2);
+      const from = Math.max(middleStart, at);
+      middle.push(before.slice(from, Math.min(middleEnd, from + each)));
+    }
+  }
+  return { opening: before.slice(0, openingLen), middle, recent: before.slice(middleEnd), upTo };
+}
+
 export async function readTextUpTo(
   booksDir: string,
   files: { relPath: string; format: string }[],
   percent: number,
   budget?: number,
+  opts: { recap?: boolean } = {},
 ): Promise<TextExcerpt | null> {
   const order = ["epub", "kepub", "txt"];
   const file = [...files].filter((f) => order.includes(f.format)).sort((a, b) => order.indexOf(a.format) - order.indexOf(b.format))[0];
   if (!file) return null;
   const text = await fullText(booksDir, file.relPath, file.format).catch(() => null);
   if (!text) return null;
-  return excerptUpTo(text, percent, budget);
+  return opts.recap ? recapExcerptUpTo(text, percent, budget) : excerptUpTo(text, percent, budget);
 }
 
 /** The first `chars` characters of the book's text (for the rating helper). */

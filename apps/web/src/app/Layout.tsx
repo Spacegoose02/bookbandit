@@ -1,5 +1,8 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { isDemo } from "../api/client";
+import { PhoneTabBar } from "./PhoneTabBar";
+import { OfflineBanner } from "../offline/OfflineBanner";
+import { webOfflineSupported } from "../offline/saved";
 import { BarnabyEmpty, BarnabyLogo } from "../brand/Barnaby";
 import { SignIn } from "../auth/SignIn";
 import { AdminNavLinks } from "../admin/AdminLayout";
@@ -57,6 +60,7 @@ export function Layout() {
                 Settings
               </NavLink>
               <NavLink to="/settings/ereaders">E-readers</NavLink>
+              {webOfflineSupported() && <NavLink to="/saved">Saved</NavLink>}
             </>
           )}
         </nav>
@@ -66,9 +70,11 @@ export function Layout() {
         </span>
       </header>
       {isDemo && <div className="bb-demo-banner">Demo mode: sample books, nothing is saved to a server.</div>}
+      <OfflineBanner />
       <main>
         <Outlet />
       </main>
+      <PhoneTabBar me={me} />
     </div>
   );
 }
