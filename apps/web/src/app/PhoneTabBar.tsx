@@ -47,6 +47,7 @@ export function PhoneTabBar({ me }: { me: Me }) {
       {more && <div className="bb-more-scrim" onClick={() => setMore(false)} aria-hidden />}
       {more && (
         <div className="bb-more-sheet" id="bb-more-sheet" role="dialog" aria-label="More">
+          <NavLink to="/my">My books</NavLink> {/* ws/personal */}
           <NavLink to="/series">Series</NavLink>
           <NavLink to="/categories">Categories</NavLink>
           <NavLink to="/requests">Requests</NavLink>

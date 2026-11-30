@@ -157,6 +157,12 @@ Goal: things no other self-hosted library does for a family.
 
 - [x] Barnaby's spoiler-free "story so far" and who's who, up to the reader's position (`ws/ai`)
 
+## Personal library
+
+Goal: what Goodreads, StoryGraph and Kindle do for a grown-up's own reading.
+
+- [x] Want to read and own shelves, star ratings and reviews shown to the family, followed authors, grown-up reading stats and year in review with a reading challenge, notifications (`ws/personal`)
+
 ## Owner checks on real devices
 
 - [ ] Android app on a Fire tablet and an Android tablet
