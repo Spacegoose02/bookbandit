@@ -12,6 +12,11 @@ Screenshots: `docs/screenshots/2026-11-14-android-*.png`.
   Google Play Services needed, so it works on Fire tablets) or the code is typed with the server
   address. Opening a `bookbandit://pair?server=…&code=…` link also starts the app on that screen.
   The tablet claims the code (`POST /api/devices/claim`) and keeps the device token natively.
+- **Or sign in with a password.** A grown-up's own tablet or phone doesn't need pairing: "Sign in
+  with your username and password" on the first screen takes the server address, username and
+  password. The app checks them with the server (`POST /api/auth/login`) and only then keeps the
+  server address and the sign-in cookie natively. There is no device token, so there's no
+  "Who's reading?" picker; signing out shows the web app's username and password form.
 - **Parent PIN.** Set at pairing (optional, recommended). Needed for tablet settings, unpinning and
   unpairing. Five wrong tries lock it for 30 s, doubling each time.
 - **Offline reading.** "Save for offline" on a book's page, or "Save this reader's shelves" in

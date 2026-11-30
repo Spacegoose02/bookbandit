@@ -170,18 +170,25 @@ function alertInline(e: unknown) {
 function wireTablet() {
   $("device-name").textContent = state.deviceName;
   $("server").textContent = state.server ?? "";
-  $("locked").textContent = state.lockedToPerson ? "One person (this is their own tablet)" : "Anyone in the family (\"Who's reading?\")";
+  $("locked").textContent = !state.paired
+    ? "Whoever signed in with their password (not paired)"
+    : state.lockedToPerson
+      ? "One person (this is their own tablet)"
+      : "Anyone in the family (\"Who's reading?\")";
   $("version").textContent = state.appVersion;
 
+  // Signed in with a password but never paired: "unpair" just forgets the server and sign-in.
+  const label = state.paired ? "Unpair this tablet" : "Disconnect from this server";
   let armed = false;
   const btn = $<HTMLButtonElement>("unpair");
+  btn.textContent = label;
   btn.addEventListener("click", async () => {
     if (!armed) {
       armed = true;
-      btn.textContent = "Tap again to unpair and delete offline books";
+      btn.textContent = state.paired ? "Tap again to unpair and delete offline books" : "Tap again to disconnect and delete offline books";
       setTimeout(() => {
         armed = false;
-        btn.textContent = "Unpair this tablet";
+        btn.textContent = label;
       }, 5000);
       return;
     }
@@ -196,7 +203,7 @@ function wireTablet() {
 
 async function start() {
   state = await BookBandit.getState();
-  if (!state.paired) {
+  if (!state.paired && !state.connected) {
     location.replace("/native/setup.html");
     return;
   }

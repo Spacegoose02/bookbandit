@@ -10,7 +10,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The tablet's own state: which server it is paired with, its device token, the parent PIN,
+ * The tablet's own state: which server it is paired with (or signed in to), its device token, the parent PIN,
  * kid-safety settings, sign-in cookies and offline data. Kept in app-private storage; the device
  * token never goes to the WebView.
  */
@@ -46,6 +46,14 @@ public final class NativeState {
         return prefs.getString("token", null) != null && prefs.getString("server", null) != null;
     }
 
+    /**
+     * Paired, or signed in to a server with a username and password (a grown-up's own tablet or
+     * phone, no pairing code). Either way the app can reach the server.
+     */
+    public boolean isConnected() {
+        return prefs.getString("server", null) != null;
+    }
+
     public String server() {
         return prefs.getString("server", null);
     }
@@ -75,6 +83,26 @@ public final class NativeState {
                 .putString("lockedUserId", lockedUserId)
                 .putString("pinHash", pinHash)
                 .remove("cookies")
+                .remove("people")
+                .apply();
+        cookies = null;
+        client = null;
+        router = null;
+    }
+
+    /**
+     * Connects without pairing: a grown-up signed in with their username and password. There is
+     * no device token; the sign-in session cookie (already checked by the caller) is all there is.
+     */
+    public synchronized void saveSignIn(String server, String cookiesJson) {
+        prefs.edit()
+                .putString("server", ServerClient.stripSlash(server))
+                .remove("token")
+                .remove("deviceId")
+                .remove("deviceName")
+                .remove("lockedUserId")
+                .remove("pinHash")
+                .putString("cookies", cookiesJson)
                 .remove("people")
                 .apply();
         cookies = null;
@@ -131,9 +159,9 @@ public final class NativeState {
 
     // ---- server access ----------------------------------------------------------------------
 
-    /** The /api router, or null when the tablet isn't paired. */
+    /** The /api router, or null when the tablet isn't connected to a server. */
     public synchronized ApiRouter router() {
-        if (!isPaired()) return null;
+        if (!isConnected()) return null;
         if (router == null) {
             router = new ApiRouter(client(), offline, loadPeople(), (identity, userId, role) -> {
                 savePerson(identity, userId, role);
@@ -145,7 +173,7 @@ public final class NativeState {
     }
 
     public synchronized ServerClient client() {
-        if (!isPaired()) return null;
+        if (!isConnected()) return null;
         if (client == null) {
             if (cookies == null) {
                 cookies = new CookieStore(prefs.getString("cookies", null), json -> prefs.edit().putString("cookies", json).apply());

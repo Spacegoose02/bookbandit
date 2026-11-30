@@ -11,15 +11,21 @@
       <div class="hero">
         <img src="/brand/barnaby-full.webp" alt="" />
         <div>
-          <h1 id="title">Let's set up this tablet</h1>
-          <p class="muted" id="subtitle">Connect it to your family's BookBandit library.</p>
+          <h1 id="title">Welcome to BookBandit</h1>
+          <p class="muted" id="subtitle">Connect this tablet to your family's library.</p>
         </div>
       </div>
 
-      <!-- Step 1: how to pair -->
+      <!-- Step 1: sign in, or pair -->
       <section id="step-choose">
+        <button class="choice wide" id="choose-signin" type="button">
+          <span class="icon" aria-hidden="true">🔑</span>
+          <strong>Sign in with your username and password</strong>
+          <span class="muted">For a grown-up's own tablet or phone. You'll need the server address.</span>
+        </button>
         <div class="card">
           <p>
+            <strong>Setting up a family or kids' tablet?</strong> Pair it instead, so kids can sign in with their PIN or pictures.
             A grown-up opens BookBandit on a computer or phone and chooses <strong>Pair a tablet</strong> in the family settings.
             It shows a QR code and a code to type.
           </p>
@@ -73,6 +79,26 @@
         <div class="actions">
           <button class="btn primary" id="pair" type="submit">Pair this tablet</button>
           <button class="btn" id="back" type="button">Back</button>
+        </div>
+      </form>
+
+      <!-- Step 2c: username and password -->
+      <form id="step-signin" class="card" hidden novalidate>
+        <h2>Sign in</h2>
+        <label for="si-server">Server address <span class="hint">The address you open BookBandit at in a browser, like http://192.168.1.20:8080</span></label>
+        <input id="si-server" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" required />
+        <p class="warn" id="si-server-warn" hidden></p>
+
+        <label for="si-username">Username</label>
+        <input id="si-username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required />
+
+        <label for="si-password">Password</label>
+        <input id="si-password" type="password" autocomplete="current-password" required />
+
+        <p class="error" id="si-error" role="alert"></p>
+        <div class="actions">
+          <button class="btn primary" id="si-go" type="submit">Sign in</button>
+          <button class="btn" id="si-back" type="button">Back</button>
         </div>
       </form>
 

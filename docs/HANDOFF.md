@@ -44,7 +44,8 @@ with Google through Tinyauth (the email header is trusted only from `TRUSTED_PRO
 `GOOGLE_SIGN_IN_URL` to show a Google button), or with single sign-on: set it up under Admin → Connections → Single
 sign-on (or with the `SSO_*` env vars) for a "Sign in with Tinyauth" button (steps in
 `docker/README.md`). Paired tablets show "Who's reading?" and kids sign in
-with a PIN or pictures. API details: `apps/server/src/auth/` and `apps/web/API_CONTRACT.md`.
+with a PIN or pictures. The Android app offers "Sign in with your username and password" on its
+first screen too, for a grown-up's own device that isn't paired. API details: `apps/server/src/auth/` and `apps/web/API_CONTRACT.md`.
 
 E-readers (OPDS apps, KOReader, Kobo): create a sign-in under **E-readers** in the web app. The
 reverse proxy must let `/opds`, `/kosync` and `/kobo` through without Tinyauth; the e-reader signs

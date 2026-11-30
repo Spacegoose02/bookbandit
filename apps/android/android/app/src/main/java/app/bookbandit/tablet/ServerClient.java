@@ -11,7 +11,7 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 
-/** Talks to the BookBandit server with the device token and this tablet's cookies. */
+/** Talks to the BookBandit server with the device token (when paired) and this tablet's cookies. */
 public final class ServerClient implements ApiRouter.Upstream {
 
     private final OkHttpClient http;
@@ -53,7 +53,8 @@ public final class ServerClient implements ApiRouter.Upstream {
         String m = method.toUpperCase(Locale.ROOT);
         Request.Builder b = new Request.Builder().url(server + pathAndQuery);
         for (Map.Entry<String, String> h : headers.entrySet()) b.header(h.getKey(), h.getValue());
-        b.header("Authorization", "Bearer " + deviceToken);
+        // Signed in with a password but not paired: the session cookie is the only credential.
+        if (deviceToken != null && !deviceToken.isEmpty()) b.header("Authorization", "Bearer " + deviceToken);
 
         RequestBody rb = null;
         if (!m.equals("GET") && !m.equals("HEAD")) {

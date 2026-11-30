@@ -71,7 +71,7 @@ export function isValidPin(pin: string): boolean {
   return /^\d{4,8}$/.test(pin);
 }
 
-/** Plain http to a non-local host sends the device token in the clear: worth a warning. */
+/** Plain http to a non-local host sends the device token or password in the clear: worth a warning. */
 export function insecureWarning(server: string): string | null {
   let url: URL;
   try {
