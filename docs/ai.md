@@ -133,6 +133,16 @@ Grown-ups see Barnaby's answer appear as he writes it (`POST /api/ai/chat/stream
 and any chat that's moderated, are checked first and arrive whole, so a reply that moderation replaces is never shown
 half-written. Every provider streams; an OpenAI-compatible server that ignores `stream: true` still works.
 
+## Story so far
+
+In a book chat (Barnaby in the reader or on the book page), the first suggestion is
+**📜 Story so far, and who's who**. It calls `POST /api/ai/books/:id/story-so-far`, which runs an
+ordinary book-chat turn with a different slice of the text: the opening, eight evenly spaced
+passages from everything in between, and the most recent pages, all cut at the reader's position
+(their synced one, or `position` when sent). Barnaby answers in two parts, "So far" and "Who's who",
+using only that text. The content lock, kid limits, moderation and the parent log apply as for any
+chat, and the reader can keep asking in the same conversation.
+
 ## More like this
 
 Every book page has a **More like this** row. It needs no AI: books in the same series, by the same author or with
@@ -225,6 +235,7 @@ All routes need a signed-in reader. Admin routes use `requireAdmin`.
 | `GET` | `/api/ai/status` | `{ available, reason, message, kid, webSearch, bookChat, remainingToday }` |
 | `POST` | `/api/ai/chat` | `{ message, conversationId?, bookId?, position?, webSearch? }` → `{ conversationId, message, reply: { content, sources }, remainingToday }`. Kids get 403 (`off`, `too_young`, `no_birth_year`) or 429 (`daily_limit`); 503 `not_configured` |
 | `POST` | `/api/ai/chat/stream` | Same body. Server-sent events: `delta` `{ text }`, then `done` (the `/chat` body) or `error` `{ statusCode, code, message }`. Checks that fail before the model runs are plain JSON errors |
+| `POST` | `/api/ai/books/:id/story-so-far` | `{ position? }` → same body as `/chat`: a spoiler-free recap and who's who up to the reader's position, as a new book chat |
 | `GET` | `/api/ai/books/:id/similar?limit=8` | More like this: `{ items: [BookSummary + reason, score] }`; 404 if the reader can't see the book |
 | `GET` | `/api/ai/search?q&limit=12` | Meaning search: `{ available, items: [BookSummary + score] }` |
 | `POST` | `/api/ai/smart-request` | `{ text, forKidId? }` → `{ interpreted: { like, age, topics, maxRating, forKid }, picks: [BookSummary + reason], outside: [{ title, author, reason }] }`. Grown-ups only |

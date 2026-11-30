@@ -153,6 +153,8 @@ Goal: things no other self-hosted library does for a family.
 
 - [x] Switch between the audiobook and the ebook at the same spot, with an offer to pick up where the other left off (`ws/audio`)
 
+- [x] Barnaby's spoiler-free "story so far" and who's who, up to the reader's position (`ws/ai`)
+
 ## Owner checks on real devices
 
 - [ ] Android app on a Fire tablet and an Android tablet
