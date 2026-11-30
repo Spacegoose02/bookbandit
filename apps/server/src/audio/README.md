@@ -45,11 +45,31 @@ Storyteller's bedtime guard covers the track route for kids in storyteller mode.
 | `GET\|POST /api/books/:id/audio/bookmarks` | `{ time, note? }`; `?since=<ms>` includes deletes |
 | `PATCH\|DELETE /api/audio/bookmarks/:id` | your own bookmarks only (others are a 404) |
 | `GET /api/audio/continue` | "keep listening" shelf |
+| `GET /api/books/:id/handoff` | listen/read switching: chapter map and both positions (below) |
 
 Positions live in `audio_progress` (integrations schema). Its `abs_item_id` column holds the
 source key: the ABS item id, or `local:<audiobook id>`. A position stored against either of the
 book's current sources counts, so moving from ABS to a local copy of the same files keeps
 everyone's place.
+
+## Listen and read at the same spot
+
+`GET /api/books/:id/handoff` (same content lock; 404 without audio) returns what a client needs to
+switch between the audiobook and the ebook:
+
+- `ebookChapters`: each table-of-contents entry of the EPUB with where it starts, as the web reader
+  (foliate-js) counts the book: by the uncompressed size of the linear spine files, plus the
+  `id` position inside a file for chapters that start part-way through one (`ebook-chapters.ts`).
+- `audioChapters`, `duration`, and `anchors` / `method` / `matched` from `buildSyncMap` in
+  `@bookbandit/shared` (`handoff.ts`): audio and ebook chapters are matched in order by their own
+  words ("The Storm") or their number ("Chapter Three" = "CHAPTER 3" = "03 - Chapter 3"), and
+  positions between two matches are interpolated. With fewer than two matches the whole book is one
+  stretch (`method: "proportional"`). Convert with `percentToSeconds` / `secondsToPercent`.
+- `reading` and `listening`: the person's latest position in each, with device and time, so a
+  client can offer "You listened up to Chapter 7 on Dad's phone. Pick up there?".
+- `hasEbook`: the book also has a file the web reader opens.
+
+The web reader takes `?at=<fraction>` and the player `?at=<seconds>` to open at an exact spot.
 
 ## Audiobookshelf, while both run
 

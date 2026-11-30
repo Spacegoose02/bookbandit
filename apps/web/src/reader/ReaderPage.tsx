@@ -32,6 +32,7 @@ import { NotesPanel } from "./NotesPanel";
 import { SearchPanel } from "./SearchPanel";
 import { LINE_WIDTHS } from "./readerCss";
 import "./reader-essentials.css";
+import { atParam, ListenHereButton, ReaderHandoffOffer } from "../handoff/Handoff"; // listen/read switching
 
 type Panel = null | "settings" | "bookmarks" | "contents" | "search";
 
@@ -96,6 +97,8 @@ export function ReaderPage() {
   const pdfRef = useRef<PdfView | null>(null);
   const [pdfPos, setPdfPos] = useState<PdfPosition | null>(null);
   const isPdf = pdfPos !== null || pdfRef.current !== null;
+  // Opened at an exact spot (?at=0.42 from "Read from here" in the player): go there, not to the saved place.
+  const [openAt] = useState(() => atParam(window.location.search, 1));
 
   // --- open the book -------------------------------------------------------
   useEffect(() => {
@@ -147,8 +150,8 @@ export function ReaderPage() {
         if (disposed) return;
         const start = await resolveStartPosition(api, localStorage, id);
         if (disposed) return;
-        await pdf.goTo(startPage(start?.locator, pdf.total));
-        if (start && start.fromDevice && start.fromDevice !== deviceName())
+        await pdf.goTo(openAt != null ? Math.round(openAt * Math.max(0, pdf.total - 1)) : startPage(start?.locator, pdf.total));
+        if (openAt == null && start && start.fromDevice && start.fromDevice !== deviceName())
           setToast(kid ? "Here's where you stopped!" : `Picked up where you left off on ${start.fromDevice}`);
         setStatus("ready");
         api.bookmarks(id).then((b) => !disposed && setBookmarks(b), () => undefined);
@@ -220,8 +223,12 @@ export function ReaderPage() {
       const start = await resolveStartPosition(api, localStorage, id);
       if (disposed) return;
       const cfi = start?.locator.kind === "epub" ? start.locator.cfi : null;
-      await view.init({ lastLocation: cfi, showTextStart: !cfi });
-      if (cfi && start?.fromDevice && start.fromDevice !== deviceName())
+      await view.init({ lastLocation: openAt != null ? null : cfi, showTextStart: !cfi && openAt == null });
+      if (openAt != null) {
+        await view.goToFraction(openAt);
+        window.history.replaceState(window.history.state, "", window.location.pathname); // a reload resumes normally
+      }
+      if (openAt == null && cfi && start?.fromDevice && start.fromDevice !== deviceName())
         setToast(kid ? "Here's where you stopped!" : `Picked up where you left off on ${start.fromDevice}`);
       setStatus("ready");
       api.bookmarks(id).then(
@@ -542,6 +549,7 @@ export function ReaderPage() {
             ☰
           </button>
         )}
+        <ListenHereButton bookId={id} hasAudio={!!(book?.hasAudio || book?.absItemId) && status === "ready"} fraction={pdfPos ? fraction(pdfPos) : (loc?.fraction ?? 0)} kid={kid} />
         <button className="bb-icon-btn" aria-label={here ? "Remove bookmark" : "Bookmark this page"} aria-pressed={!!here} onClick={toggleBookmark}>
           {kid ? (here ? "⭐" : "☆") : here ? "🔖" : "📑"}
         </button>
@@ -788,6 +796,15 @@ export function ReaderPage() {
         />
       )}
       <ReadAloudLayer bookId={id} viewRef={viewRef} ready={status === "ready" && !pdfPos} /> {/* ws/readaloud hook: read aloud, word help, quizzes */}
+      <ReaderHandoffOffer
+        bookId={id}
+        hasAudio={!!(book?.hasAudio || book?.absItemId)}
+        ready={status === "ready"}
+        fraction={pdfPos ? fraction(pdfPos) : (loc?.fraction ?? 0)}
+        kid={kid}
+        skip={openAt != null}
+        goToFraction={(f) => (pdfRef.current ? void pdfRef.current.goTo(Math.round(f * (pdfRef.current.total - 1))) : void viewRef.current?.goToFraction(f))}
+      />
       {toast && (
         <div className="bb-toast" role="status">
           {toast}
