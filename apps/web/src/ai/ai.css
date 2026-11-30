@@ -762,3 +762,10 @@
   width: auto;
   display: inline-block;
 }
+
+/* "Story so far" starter: the main thing people ask about a book they're reading. */
+.bb-chat-starters .bb-chip.is-recap {
+  border-color: var(--bb-accent);
+  background: color-mix(in srgb, var(--bb-accent) 16%, var(--bb-surface));
+  font-weight: 700;
+}

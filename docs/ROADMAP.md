@@ -111,6 +111,8 @@ Goal: the Calibre desktop app is no longer needed.
 
 - [x] Word help and after-chapter quizzes for kids, logged for parents (`ws/readaloud`)
 
+- [x] Phones and offline in the browser: installable offline web app (Save for offline per person, Saved page), bottom tab bar on phones, Barnaby and Read aloud out of the text (`ws/web`)
+
 ## Phase 4: Own the audio (optional)
 
 Goal: Audiobookshelf can be switched off.
@@ -151,6 +153,8 @@ Goal: things no other self-hosted library does for a family.
 
 - [x] Switch between the audiobook and the ebook at the same spot, with an offer to pick up where the other left off (`ws/audio`)
 
+- [x] Barnaby's spoiler-free "story so far" and who's who, up to the reader's position (`ws/ai`)
+
 ## Personal library
 
 Goal: what Goodreads, StoryGraph and Kindle do for a grown-up's own reading.
@@ -164,3 +168,5 @@ Goal: what Goodreads, StoryGraph and Kindle do for a grown-up's own reading.
 - [ ] Windows desktop app on a real PC
 
 - [ ] Physical Kobo and a KOReader device
+
+- [ ] Offline web app installed on an iPhone and an Android phone (save a book, airplane mode, read it)

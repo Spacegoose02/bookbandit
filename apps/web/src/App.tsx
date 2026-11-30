@@ -45,6 +45,7 @@ import { BooksPage } from "./librarian/BooksPage";
 import { ConvertPage } from "./librarian/ConvertPage";
 import { MyBooksPage } from "./personal/MyBooksPage"; // ws/personal
 import { NotificationsPage } from "./personal/Notifications"; // ws/personal
+import { SavedPage } from "./offline/SavedPage";
 
 export function App() {
   const { me } = useSession();
@@ -84,6 +85,7 @@ export function App() {
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="categories/:id" element={<CategoryPageView />} />
         <Route path="settings/ereaders" element={<EreadersPage />} />
+        <Route path="saved" element={<SavedPage />} />
         <Route path="readaloud/settings" element={<NarrationSettingsPage />} /> {/* ws/readaloud */}
         {/* ws/personal */}
         <Route path="my" element={<MyBooksPage tab="shelves" />} />

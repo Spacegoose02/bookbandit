@@ -2,9 +2,14 @@ import { useEffect, useState } from "react";
 import type { BookDetail } from "../api/types";
 import { pickReadableFile } from "../reader/formats";
 import { nativeApp, type DownloadStatus } from "./native";
+import { WebOfflineButton } from "../offline/WebOfflineButton";
 
-/** "Save for offline" on the book page, only inside the Android tablet app. */
+/** "Save for offline" on the book page: the Android app's own download, or the browser's (PWA) one. */
 export function OfflineButton({ book }: { book: BookDetail }) {
+  return nativeApp() ? <NativeOfflineButton book={book} /> : <WebOfflineButton book={book} />;
+}
+
+function NativeOfflineButton({ book }: { book: BookDetail }) {
   const native = nativeApp();
   const file = pickReadableFile(book.files);
   const [status, setStatus] = useState<DownloadStatus>("none");

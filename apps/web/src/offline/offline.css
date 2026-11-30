@@ -1,0 +1,105 @@
+/* Offline (PWA): the offline strip, the Saved page and the install card. Theme tokens from styles.css. */
+
+.bb-offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px var(--bb-gutter);
+  background: var(--bb-surface-2);
+  border-bottom: 1px solid var(--bb-border);
+  color: var(--bb-text);
+  font-size: 0.92rem;
+}
+.bb-offline-banner a {
+  color: var(--bb-accent);
+  font-weight: 700;
+}
+.bb-offline-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e0a030;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #e0a030 30%, transparent);
+}
+.bb-offline-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px;
+  color: var(--bb-muted);
+}
+.bb-offline-state:not(.is-offline) .bb-offline-dot {
+  background: #3fb27f;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #3fb27f 30%, transparent);
+}
+
+.bb-saved {
+  max-width: 820px;
+}
+.bb-saved-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.bb-saved-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+}
+.bb-saved-cover .bb-cover {
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+  font-size: 0.6rem;
+}
+.bb-saved-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bb-saved-info > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bb-saved-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .bb-saved-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .bb-saved-cover .bb-cover {
+    width: 56px;
+    height: 84px;
+  }
+  .bb-saved-actions {
+    grid-column: 1 / -1;
+  }
+  .bb-saved-actions .bb-btn {
+    flex: 1;
+  }
+}
+
+.bb-install {
+  margin-top: 28px;
+  padding: 16px 18px;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+}
+.bb-install h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}

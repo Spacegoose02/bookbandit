@@ -28,6 +28,8 @@ export interface ChatInput {
   /** 0..1, the reader's position right now (fresher than the synced one). */
   position?: number;
   webSearch?: boolean;
+  /** A "story so far" recap: passages from the whole book up to `position`, and recap instructions. */
+  recap?: boolean;
 }
 
 export interface SourceView {
@@ -163,7 +165,8 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
       title: book.title,
       authors: bookAuthorsList,
       description: book.description,
-      excerpt: await readTextUpTo(ctx.booksDir, files, position).catch(() => null),
+      excerpt: await readTextUpTo(ctx.booksDir, files, position, input.recap ? 40_000 : undefined, { recap: input.recap }).catch(() => null),
+      recap: input.recap,
     };
   }
 

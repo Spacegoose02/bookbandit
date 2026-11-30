@@ -10,7 +10,7 @@ export interface PromptInput {
   library: LibraryBook[];
   web: WebSource[];
   /** Spoiler-free chat about one book. */
-  book?: { title: string; authors: string[]; description: string | null; excerpt: TextExcerpt | null };
+  book?: { title: string; authors: string[]; description: string | null; excerpt: TextExcerpt | null; recap?: boolean };
   today: Date;
 }
 
@@ -51,10 +51,27 @@ function bookBlock(book: NonNullable<PromptInput["book"]>): string {
     rules,
     `The reader is ${pct}% of the way through.`,
     book.excerpt.opening ? `--- Opening of the book ---\n${book.excerpt.opening}\n--- (part of the text skipped) ---` : "",
+    ...(book.excerpt.middle ?? []).map((m, i) => `--- Passage ${i + 1} from later on, still before the reader's position ---\n${m}\n--- (part of the text skipped) ---`),
     `--- Text up to the reader's position ---\n${book.excerpt.recent}\n--- The reader has not read past this point ---`,
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/** What Barnaby is asked for a "story so far" recap (sent as the reader's message). */
+export function recapRequest(kid: boolean): string {
+  return kid
+    ? "Can you remind me what's happened in the story so far, and who everyone is?"
+    : "Catch me up: what has happened in the story so far, and who are the main characters?";
+}
+
+function recapBlock(kid: boolean): string {
+  return [
+    "The reader asked for a STORY SO FAR recap. Answer in exactly two parts, in plain text:",
+    kid ? "So far: 3 to 5 short sentences about what has happened, in order." : "So far: one or two short paragraphs about what has happened, in order, ending at the reader's position.",
+    "Who's who: a list, one line each, \"- Name: who they are and what they've done so far\". Only characters who have appeared in the text above; at most 8.",
+    "Use only the text above. Never hint at what comes next, never say who is important later, and don't guess at mysteries.",
+  ].join("\n");
 }
 
 export function systemPrompt(p: PromptInput): string {
@@ -79,6 +96,7 @@ export function systemPrompt(p: PromptInput): string {
     ...common,
     ...(p.kid ? kid : adult),
     p.book ? bookBlock(p.book) : "",
+    p.book?.recap ? recapBlock(p.kid) : "",
     libraryBlock(p.library),
     webBlock(p.web),
   ]
