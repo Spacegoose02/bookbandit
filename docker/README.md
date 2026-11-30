@@ -36,6 +36,7 @@ One container serves the API and the web app on port 8080. Calibre's `ebook-conv
 | `BACKUP_TIME` | `03:00` | Nightly database backup time (`HH:MM`), or `off`. |
 | `BACKUP_KEEP` | `7` | Nightly backups to keep (`0` keeps all). |
 | `BACKUP_DIR` | `/config/backups` | Where backups go. Point it at another share to keep them off the cache pool. |
+| `COMIC_CACHE_MB` | `2048` | Disk space under `/config/cache/comics` for unpacked CBR/CB7/CBT comics; the least recently read go first. |
 | `DEVICE_IDLE_DAYS` | `180` | A paired tablet that hasn't been used this long has to be paired again. `0` never expires. |
 | `CONTENT_SECURITY_POLICY` | built in | Replaces the web app's Content-Security-Policy header; `off` sends none. |
 | `LOG_LEVEL` | `info` | `fatal` … `trace` |

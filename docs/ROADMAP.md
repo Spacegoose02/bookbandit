@@ -111,6 +111,8 @@ Goal: the Calibre desktop app is no longer needed.
 
 - [x] Word help and after-chapter quizzes for kids, logged for parents (`ws/readaloud`)
 
+- [x] Comics and manga: CBR, CB7 and CBT as well as CBZ, right-to-left manga, two-page spreads, zoom, long-strip (webtoon) scrolling (`ws/comics`)
+
 ## Phase 4: Own the audio (optional)
 
 Goal: Audiobookshelf can be switched off.

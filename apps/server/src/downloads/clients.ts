@@ -146,7 +146,7 @@ export class ShelfmarkClient {
   }
 }
 
-const FORMAT_PREFERENCE = ["epub", "azw3", "mobi", "pdf", "fb2", "cbz", "cbr", "txt"];
+const FORMAT_PREFERENCE = ["epub", "azw3", "mobi", "pdf", "fb2", "cbz", "cbr", "cb7", "cbt", "txt"];
 
 /** The release to download: a format we read (EPUB first), English if marked, then the source's order. */
 export function pickRelease(releases: ShelfmarkRelease[], language = "en"): ShelfmarkRelease | undefined {

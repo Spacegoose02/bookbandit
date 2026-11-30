@@ -41,7 +41,15 @@ export interface BookSummary {
   percent?: number | null;
 }
 
-export type BookFormat = "epub" | "pdf" | "cbz" | "cbr" | "mobi" | "azw3" | "fb2" | "m4b" | "mp3";
+export type BookFormat = "epub" | "pdf" | "cbz" | "cbr" | "cb7" | "cbt" | "mobi" | "azw3" | "fb2" | "m4b" | "mp3";
+
+/** GET /api/books/:id/files/:fileId/pages */
+export interface ComicPages {
+  count: number;
+  /** ComicInfo.xml marks it as manga read right to left. */
+  rightToLeft: boolean;
+  names: string[];
+}
 
 export interface BookFileRef {
   id: string;

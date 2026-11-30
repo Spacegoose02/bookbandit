@@ -176,7 +176,7 @@ export async function fetchKavita(
   return accounts;
 }
 
-const PAGE_FORMATS = new Set(["pdf", "cbz", "cbr"]);
+const PAGE_FORMATS = new Set(["pdf", "cbz", "cbr", "cb7", "cbt"]);
 
 export async function importKavita(
   db: Db,

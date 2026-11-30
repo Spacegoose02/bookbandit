@@ -45,7 +45,7 @@ const BOOK_ID = sql.raw(`"books"."id"`);
 export const PAGE_SIZE = 50;
 
 /** Formats offered for download, best first. */
-const FORMAT_ORDER = ["epub", "kepub", "pdf", "cbz", "cbr", "azw3", "mobi", "fb2", "txt"] as const;
+const FORMAT_ORDER = ["epub", "kepub", "pdf", "cbz", "cbr", "cb7", "cbt", "azw3", "mobi", "fb2", "txt"] as const;
 
 const IMAGE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
 

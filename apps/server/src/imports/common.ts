@@ -325,7 +325,7 @@ export function addToCollection(tx: Tx, collectionId: string, bookId: string): b
 /** A locator that opens the book at the start, in the shape the reader wants for its format. */
 export function startLocator(tx: Tx, bookId: string, percent: number): ReadingLocator {
   const file = tx.select({ format: bookFiles.format }).from(bookFiles).where(eq(bookFiles.bookId, bookId)).all();
-  const pageBased = file.length > 0 && file.every((f) => f.format === "pdf" || f.format === "cbz" || f.format === "cbr");
+  const pageBased = file.length > 0 && file.every((f) => f.format === "pdf" || f.format === "cbz" || f.format === "cbr" || f.format === "cb7" || f.format === "cbt");
   if (pageBased) {
     const total = tx.select({ n: books.pageCount }).from(books).where(eq(books.id, bookId)).get()?.n ?? 0;
     const totalPages = Math.max(1, total);

@@ -40,5 +40,6 @@
   <Config Name="Time zone" Target="TZ" Default="" Mode="" Description="Your time zone (for example America/Chicago), so the nightly backup runs at night where you are. Empty means UTC." Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Backup time" Target="BACKUP_TIME" Default="03:00" Mode="" Description="When the nightly database backup runs (HH:MM), or off. Backups go to /config/backups." Type="Variable" Display="advanced" Required="false" Mask="false">03:00</Config>
   <Config Name="Backups to keep" Target="BACKUP_KEEP" Default="7" Mode="" Description="How many nightly backups to keep. 0 keeps them all." Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
+  <Config Name="Comic cache (MB)" Target="COMIC_CACHE_MB" Default="2048" Mode="" Description="Disk space in /config/cache/comics for unpacked CBR/CB7/CBT comics. The least recently read are removed first." Type="Variable" Display="advanced" Required="false" Mask="false">2048</Config>
   <Config Name="Log level" Target="LOG_LEVEL" Default="info" Mode="" Description="fatal, error, warn, info, debug or trace." Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
 </Container>

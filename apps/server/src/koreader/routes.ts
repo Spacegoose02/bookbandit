@@ -23,7 +23,7 @@ import { absolutePath, currentProgress, mirrorProgress, visibleFiles, type BookR
 import { cfiToXpointer, parseCfi, xpointerToCfi } from "../ereader/epub-position.js";
 import { DigestIndex } from "./digest.js";
 
-const PAGED = new Set(["pdf", "cbz", "cbr"]);
+const PAGED = new Set(["pdf", "cbz", "cbr", "cb7", "cbt"]);
 const REFLOW = new Set(["epub", "kepub"]);
 
 const ProgressBody = z.object({

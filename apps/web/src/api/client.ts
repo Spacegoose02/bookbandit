@@ -1,5 +1,6 @@
 import { DEFAULT_THEME, isThemeId, maxAllowedRating, type ProgressUpdate, type Role, type ThemeId } from "@bookbandit/shared";
 import type {
+  ComicPages,
   Bookmark,
   BookDetail,
   BookSummary,
@@ -100,6 +101,10 @@ export interface Api {
   book(id: string): Promise<BookDetail>;
   coverUrl(book: Pick<BookSummary, "id" | "coverPath">): string | null;
   fileUrl(bookId: string, fileId: string): string;
+  /** Comic page list (CBZ/CBR/CB7/CBT), read on the server so every format works the same. */
+  comicPages(bookId: string, fileId: string): Promise<ComicPages>;
+  /** One comic page image, 0-based. */
+  comicPageUrl(bookId: string, fileId: string, n: number): string;
   getProgress(bookId: string): Promise<ProgressRecord | null>;
   putProgress(update: ProgressUpdate, opts?: { keepalive?: boolean }): Promise<ProgressPutResult>;
   putProgressBatch(updates: ProgressUpdate[]): Promise<ProgressBatchResult>;
@@ -134,6 +139,8 @@ export const httpApi: Api = {
   book: (id) => request(`/api/books/${encodeURIComponent(id)}`),
   coverUrl: (b) => (b.coverPath ? `/api/books/${encodeURIComponent(b.id)}/cover` : null),
   fileUrl: (bookId, fileId) => `/api/books/${encodeURIComponent(bookId)}/files/${encodeURIComponent(fileId)}`,
+  comicPages: (bookId, fileId) => request(`/api/books/${encodeURIComponent(bookId)}/files/${encodeURIComponent(fileId)}/pages`),
+  comicPageUrl: (bookId, fileId, n) => `/api/books/${encodeURIComponent(bookId)}/files/${encodeURIComponent(fileId)}/pages/${n}`,
   getProgress: (bookId) =>
     request<{ progress: ProgressRecord | null }>(`/api/progress/${encodeURIComponent(bookId)}`).then((r) => r.progress),
   putProgress: (update, opts) => {

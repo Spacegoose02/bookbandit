@@ -12,6 +12,8 @@ const BY_EXTENSION: Record<string, BookFormat> = {
   pdf: "pdf",
   cbz: "cbz",
   cbr: "cbr",
+  cb7: "cb7",
+  cbt: "cbt",
   txt: "txt",
 };
 

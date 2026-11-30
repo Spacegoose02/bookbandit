@@ -19,6 +19,7 @@ import type { LookupOptions } from "../metadata/lookup.js";
 import { LibraryService } from "./service.js";
 import { enrichBook } from "./enrich.js";
 import { insideRoot, serveRoutes } from "./serve.js";
+import { comicRoutes } from "./comics.js";
 import { rejectAudiobookFiles } from "../audio/files.js";
 import { acceptRatings, hasPendingSuggestion, notSeenByBarnaby, pendingFixes, pendingRatings, settleRatings } from "../ai/review.js";
 import { acceptMetadata } from "../ai/metadata.js";
@@ -93,6 +94,8 @@ export async function libraryRoutes(app: FastifyInstance, opts: LibraryRouteOpti
   const booksRoot = resolve(config.BOOKS_DIR);
   // Reader-facing: covers and book files (content lock applies).
   await app.register(serveRoutes, { db, booksDir: booksRoot, configDir: config.CONFIG_DIR });
+  // Comic pages one image at a time (CBZ, CBR, CB7, CBT), also behind the content lock.
+  await app.register(comicRoutes, { db, booksDir: booksRoot, configDir: config.CONFIG_DIR, cacheMb: config.COMIC_CACHE_MB });
 
   const service = new LibraryService({ db, booksDir: booksRoot, configDir: config.CONFIG_DIR, online: currentLookup, log: app.log });
 

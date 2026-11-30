@@ -8,7 +8,7 @@ import { saveAudioProgress } from "../audio/progress";
 import { sleepState } from "../audio/timeline";
 import type { AudioBook } from "../audio/types";
 import { useAudioPlayer } from "../audio/useAudioPlayer";
-import { pickReadableFile } from "../reader/formats";
+import { FILE_READER_ORDER, pickReadableFile } from "../reader/formats";
 import type { FoliateView } from "foliate-js/view.js";
 import type { StartedStory, Story } from "./api";
 import { startReadAloud, type ReadAloudController } from "./readAloud";
@@ -136,7 +136,7 @@ function ReadAloudStory({ story, started, sleepEndsAt, onDone, onSleep }: Props)
     let view: FoliateView | null = null;
     (async () => {
       const detail = await api.book(story.id);
-      const file = pickReadableFile(detail.files?.filter((f) => f.format !== "pdf"));
+      const file = pickReadableFile(detail.files?.filter((f) => f.format !== "pdf"), FILE_READER_ORDER);
       if (!file || disposed) return onDone(null, false);
       await import("foliate-js/view.js");
       if (disposed || !hostRef.current) return;
