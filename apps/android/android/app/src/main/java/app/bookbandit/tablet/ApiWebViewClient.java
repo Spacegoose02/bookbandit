@@ -42,7 +42,7 @@ public class ApiWebViewClient extends BridgeWebViewClient {
     private WebResourceResponse api(WebResourceRequest request, String path, String query) {
         String method = request.getMethod().toUpperCase(Locale.ROOT);
         ApiRouter router = state.router();
-        if (router == null) return toWebView(ApiRouter.Response.json(401, "{\"message\":\"This tablet isn't paired yet\"}"));
+        if (router == null) return toWebView(ApiRouter.Response.json(401, "{\"message\":\"This app isn't connected to a server yet\"}"));
         if (!method.equals("GET") && !method.equals("HEAD")) {
             // Shouldn't happen: the page's fetch shim sends these through the plugin.
             return toWebView(ApiRouter.Response.json(405, "{\"message\":\"Send this through the BookBandit plugin\"}"));
@@ -56,6 +56,7 @@ public class ApiWebViewClient extends BridgeWebViewClient {
         try {
             o.put("platform", "android");
             o.put("paired", state.isPaired());
+            o.put("connected", state.isConnected());
             o.put("server", state.server() == null ? JSONObject.NULL : state.server());
             o.put("deviceName", state.deviceName());
             o.put("hasPin", state.hasPin());

@@ -1,7 +1,7 @@
 /**
  * Loaded at the top of the web app's index.html inside the tablet app (scripts/assemble-www.mjs
- * adds it). It sends unpaired tablets to the pairing screen, routes /api requests that have a body
- * through the native layer, and gives the web app `window.BookBanditNative` for offline downloads,
+ * adds it). It sends tablets that are neither paired nor signed in to the setup screen, routes
+ * /api requests that have a body through the native layer, and gives the web app `window.BookBanditNative` for offline downloads,
  * screen pinning and the tablet settings screen (apps/web/src/native/ uses it when present).
  */
 import { Capacitor } from "@capacitor/core";
@@ -28,18 +28,23 @@ declare global {
 
 const SETUP = "/native/setup.html";
 
+/** Paired, or a grown-up signed in with a password. Native builds from before sign-in only say `paired`. */
+function isConnected(state: { paired: boolean; connected?: boolean }): boolean {
+  return state.paired || state.connected === true;
+}
+
 function boot() {
   const state = window.__BB_NATIVE__;
   const onNativePage = location.pathname.startsWith("/native/");
 
-  if (state && !state.paired && !onNativePage) {
+  if (state && !isConnected(state) && !onNativePage) {
     location.replace(SETUP);
     return;
   }
   if (!state) {
     // state.js wasn't answered natively (shouldn't happen); ask the plugin instead.
     void BookBandit.getState().then((s) => {
-      if (!s.paired && !onNativePage) location.replace(SETUP);
+      if (!s.connected && !s.paired && !onNativePage) location.replace(SETUP);
     });
   }
 

@@ -4,6 +4,8 @@ import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 export interface NativeBoot {
   platform: "android";
   paired: boolean;
+  /** Paired, or a grown-up signed in with a username and password (no pairing). Older apps leave it out. */
+  connected?: boolean;
   server: string | null;
   deviceName: string;
   hasPin: boolean;
@@ -18,6 +20,8 @@ declare global {
 
 export interface NativeState {
   paired: boolean;
+  /** Paired, or signed in with a username and password. */
+  connected: boolean;
   server: string | null;
   deviceName: string;
   deviceId: string | null;
@@ -68,6 +72,8 @@ export interface NativeResponse {
 export interface BookBanditPlugin {
   getState(): Promise<NativeState>;
   pair(o: { server: string; code: string; name: string; pin?: string }): Promise<{ deviceName: string; lockedToPerson: boolean }>;
+  /** Signs a grown-up in with a username and password, without pairing. Saves nothing unless it works. */
+  signIn(o: { server: string; username: string; password: string }): Promise<void>;
   unpair(o: { pin?: string }): Promise<void>;
   request(o: NativeRequest): Promise<NativeResponse>;
   download(o: { bookId: string; fileId: string }): Promise<DownloadEvent>;

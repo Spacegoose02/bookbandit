@@ -1,11 +1,11 @@
 import jsQR from "jsqr";
 import "../native.css";
-import { BookBandit, errorMessage } from "../native";
+import { BookBandit, errorCode, errorMessage } from "../native";
 import { insecureWarning, isPlausibleCode, isValidPin, normalizeServer, parsePairLink } from "../pairing";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const steps = ["step-choose", "step-scan", "step-details", "step-done"] as const;
+const steps = ["step-choose", "step-scan", "step-details", "step-signin", "step-done"] as const;
 type Step = (typeof steps)[number];
 
 function show(step: Step) {
@@ -136,8 +136,77 @@ async function pair(e: Event) {
   }
 }
 
+// ---- username and password (no pairing) ----------------------------------------------------
+
+const siServer = $<HTMLInputElement>("si-server");
+const siUsername = $<HTMLInputElement>("si-username");
+const siPassword = $<HTMLInputElement>("si-password");
+const siError = $("si-error");
+const siWarn = $("si-server-warn");
+const siGo = $<HTMLButtonElement>("si-go");
+
+function showSignIn() {
+  if (!siServer.value && serverInput.value) siServer.value = serverInput.value;
+  show("step-signin");
+  (siServer.value ? siUsername : siServer).focus();
+}
+
+function updateSignInWarning() {
+  const s = normalizeServer(siServer.value);
+  const w = s ? insecureWarning(s) : null;
+  siWarn.hidden = !w;
+  siWarn.textContent = w ?? "";
+}
+
+async function signIn(e: Event) {
+  e.preventDefault();
+  siError.textContent = "";
+  const server = normalizeServer(siServer.value);
+  if (!server) {
+    siError.textContent = "Check the server address.";
+    siServer.focus();
+    return;
+  }
+  siServer.value = server;
+  const username = siUsername.value.trim();
+  if (!username) {
+    siError.textContent = "Type your username.";
+    siUsername.focus();
+    return;
+  }
+  if (!siPassword.value) {
+    siError.textContent = "Type your password.";
+    siPassword.focus();
+    return;
+  }
+  siGo.disabled = true;
+  siGo.textContent = "Signing in…";
+  try {
+    await BookBandit.signIn({ server, username, password: siPassword.value });
+    $("done-text").textContent = "You're signed in. Opening the library…";
+    show("step-done");
+    setTimeout(() => location.replace("/"), 800);
+  } catch (err) {
+    siError.textContent = errorCode(err) === "UNIMPLEMENTED" ? "Update the BookBandit app to sign in with a password." : errorMessage(err);
+    siPassword.value = "";
+    siPassword.focus();
+  } finally {
+    siGo.disabled = false;
+    siGo.textContent = "Sign in";
+  }
+}
+
 // ---- wiring -------------------------------------------------------------------------------
 
+$("choose-signin").addEventListener("click", showSignIn);
+$("si-back").addEventListener("click", () => show("step-choose"));
+$("step-signin").addEventListener("submit", (e) => void signIn(e));
+siServer.addEventListener("input", updateSignInWarning);
+siServer.addEventListener("blur", () => {
+  const s = normalizeServer(siServer.value);
+  if (s) siServer.value = s;
+  updateSignInWarning();
+});
 $("choose-scan").addEventListener("click", () => void startScan());
 $("choose-type").addEventListener("click", () => fill({ server: null, code: null }));
 $("scan-cancel").addEventListener("click", () => fill({ server: null, code: null }));
@@ -160,10 +229,15 @@ async function start() {
   }
   try {
     const state = await BookBandit.getState();
-    if (state.paired && !fromQuery.has("again")) {
+    if ((state.paired || state.connected) && !fromQuery.has("again")) {
       location.replace("/");
       return;
     }
+    if (state.server) {
+      serverInput.value = state.server;
+      siServer.value = state.server;
+    }
+    if (fromQuery.has("signin")) showSignIn();
     if (state.pendingPairLink) {
       const info = parsePairLink(state.pendingPairLink);
       if (info) fill(info);

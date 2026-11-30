@@ -11,6 +11,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { SIGN_IN_PICTURES, type SignInPicture } from "@bookbandit/shared";
 import { ApiError } from "../api/client";
 import { BarnabyEmpty, BarnabyLogo } from "../brand/Barnaby";
+import { nativeApp } from "../native/native";
 import { authApi, enterApp, PICTURE_EMOJI, type AuthStatus, type Profile } from "./api";
 
 /** What went wrong on the way back from single sign-on (`/?sso_error=…`). */
@@ -111,7 +112,12 @@ export function SignIn({ switching = false }: { switching?: boolean }) {
           </button>
         )}
         {!status.device && (
-          <button type="button" className="bb-link-btn" onClick={() => setMode("pair")}>
+          <button
+            type="button"
+            className="bb-link-btn"
+            // In the Android app, pairing is native (the device token never reaches the page).
+            onClick={() => (nativeApp()?.platform === "android" ? window.location.assign("/native/setup.html?again") : setMode("pair"))}
+          >
             Set up this tablet with a code
           </button>
         )}

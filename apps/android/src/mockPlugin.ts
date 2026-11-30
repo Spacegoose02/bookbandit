@@ -7,6 +7,7 @@ import type { BookBanditPlugin, DownloadedBook, DownloadEvent, NativeRequest, Na
  */
 export class MockBookBandit extends WebPlugin implements BookBanditPlugin {
   private paired = new URLSearchParams(location.search).has("paired");
+  private signedIn = new URLSearchParams(location.search).has("signedIn");
   private pin = "1234";
   private autoPin = true;
   private books: DownloadedBook[] = [
@@ -18,11 +19,12 @@ export class MockBookBandit extends WebPlugin implements BookBanditPlugin {
   async getState(): Promise<NativeState> {
     return {
       paired: this.paired,
-      server: this.paired ? "http://192.168.1.20:8080" : null,
+      connected: this.paired || this.signedIn,
+      server: this.paired || this.signedIn ? "http://192.168.1.20:8080" : null,
       deviceName: "Ada's Fire tablet",
       deviceId: "d1",
       lockedToPerson: false,
-      hasPin: true,
+      hasPin: !this.signedIn || this.paired, // signing in with a password sets no PIN
       autoPinKids: this.autoPin,
       pinned: false,
       appVersion: "0.2.0",
@@ -38,8 +40,14 @@ export class MockBookBandit extends WebPlugin implements BookBanditPlugin {
     return { deviceName: o.name, lockedToPerson: false };
   }
 
+  async signIn(o: { server: string; username: string; password: string }) {
+    if (o.password !== "bookbandit") throw { code: "WRONG_PASSWORD", message: "Wrong username or password" };
+    this.signedIn = true;
+  }
+
   async unpair() {
     this.paired = false;
+    this.signedIn = false;
   }
 
   async request(o: NativeRequest): Promise<NativeResponse> {

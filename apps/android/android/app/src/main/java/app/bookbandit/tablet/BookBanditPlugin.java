@@ -56,6 +56,7 @@ public class BookBanditPlugin extends Plugin {
     public void getState(PluginCall call) {
         JSObject o = new JSObject();
         o.put("paired", state.isPaired());
+        o.put("connected", state.isConnected());
         o.put("server", state.server());
         o.put("deviceName", state.deviceName());
         o.put("deviceId", state.deviceId());
@@ -119,6 +120,68 @@ public class BookBanditPlugin extends Plugin {
                 }
             } catch (IOException e) {
                 call.reject("Couldn't reach " + server + ". Check the address and that this tablet is on the same network.", "OFFLINE");
+            } catch (JSONException e) {
+                call.reject("That doesn't look like a BookBandit server", "BAD_RESPONSE");
+            }
+        });
+    }
+
+    /**
+     * Signs a grown-up in with their username and password, without pairing: { server, username,
+     * password }. Nothing is saved unless the server says yes, so a wrong password leaves the app
+     * as it was. A paired tablet must be unpaired first (that needs the parent PIN).
+     */
+    @PluginMethod
+    public void signIn(PluginCall call) {
+        String server = call.getString("server", "");
+        String username = call.getString("username", "");
+        String password = call.getString("password", "");
+        if (!server.startsWith("http://") && !server.startsWith("https://")) {
+            call.reject("The server address should start with http:// or https://", "BAD_SERVER");
+            return;
+        }
+        if (state.isPaired()) {
+            call.reject("This tablet is paired. Unpair it in tablet settings first.", "PAIRED");
+            return;
+        }
+        if (username.trim().isEmpty() || password.isEmpty()) {
+            call.reject("Type your username and password", "BAD_INPUT");
+            return;
+        }
+        io.execute(() -> {
+            try {
+                String[] saved = { null };
+                CookieStore jar = new CookieStore(null, j -> saved[0] = j);
+                ServerClient client = new ServerClient(server, null, jar);
+                JSONObject body = new JSONObject();
+                body.put("username", username.trim().toLowerCase(java.util.Locale.ROOT));
+                body.put("password", password);
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Content-Type", "application/json");
+                headers.put("Accept", "application/json");
+                ApiRouter.Response res = client.execute("POST", "/api/auth/login", headers, body.toString().getBytes(StandardCharsets.UTF_8));
+                String text = new String(res.readAll(), StandardCharsets.UTF_8);
+                if (res.status < 200 || res.status >= 300) {
+                    String message;
+                    if (res.status == 429) message = "Too many tries. Wait a minute, then try again.";
+                    else if (res.status == 401) message = "Wrong username or password";
+                    else {
+                        JSONObject json = text.isEmpty() ? new JSONObject() : new JSONObject(text);
+                        message = json.optString("message", "Sign-in failed (HTTP " + res.status + ")");
+                    }
+                    call.reject(message, res.status == 401 ? "WRONG_PASSWORD" : "SIGN_IN_FAILED");
+                    return;
+                }
+                if (jar.sessionValue() == null || saved[0] == null) {
+                    // The server said yes but its cookie didn't stick: usually https behind a proxy
+                    // that reports plain http, so the cookie is marked Secure for the wrong scheme.
+                    call.reject("Signed in, but the server's sign-in cookie didn't stick. Try the server's https address.", "NO_COOKIE");
+                    return;
+                }
+                state.saveSignIn(server, saved[0]);
+                call.resolve();
+            } catch (IOException e) {
+                call.reject("Couldn't reach " + server + ". Check the address and that this device is on the same network.", "OFFLINE");
             } catch (JSONException e) {
                 call.reject("That doesn't look like a BookBandit server", "BAD_RESPONSE");
             }
