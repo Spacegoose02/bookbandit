@@ -106,6 +106,8 @@ export interface Api {
   bookmarks(bookId: string): Promise<Bookmark[]>;
   addBookmark(b: NewBookmark): Promise<Bookmark>;
   deleteBookmark(id: string): Promise<void>;
+  /** Change a highlight's note or color (PATCH /api/bookmarks/:id). */
+  updateBookmark(id: string, patch: { note?: string | null; color?: string | null }): Promise<Bookmark>;
   /** Report active reading/listening time (server caps it by wall-clock time). */
   readingHeartbeat(beat: ReadingHeartbeat, opts?: { keepalive?: boolean }): Promise<void>;
 }
@@ -149,6 +151,7 @@ export const httpApi: Api = {
     request<{ items: Bookmark[] }>(`/api/books/${encodeURIComponent(bookId)}/bookmarks`).then((r) => r.items),
   addBookmark: (b) => request("/api/bookmarks", { method: "POST", body: json({ id: newId(), ...b }) }),
   deleteBookmark: (id) => request(`/api/bookmarks/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  updateBookmark: (id, patch) => request(`/api/bookmarks/${encodeURIComponent(id)}`, { method: "PATCH", body: json(patch) }),
   readingHeartbeat: async (beat, opts) => {
     await request("/api/reading/heartbeat", { method: "POST", body: json(beat), keepalive: opts?.keepalive });
   },

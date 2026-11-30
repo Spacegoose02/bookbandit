@@ -66,7 +66,15 @@ def main() -> None:
         )
         manifest, spine, nav = [], [], []
         for i, (title, paras) in enumerate(CHAPTERS, 1):
-            body = f"<section epub:type=\"chapter\"><h1>Chapter {i}<br/>{title}</h1>" + "".join(f"<p>{p}</p>" for p in paras * 3) + "</section>"
+            ps = [f"<p>{p}</p>" for p in paras * 3]
+            if i == 1:
+                # One real footnote, so the reader's footnote pop-up has something to show.
+                ps[0] = ps[0].replace("atlases", 'atlases<a epub:type="noteref" role="doc-noteref" href="#fn1"><sup>1</sup></a>', 1)
+                ps.append(
+                    '<aside epub:type="footnote" role="doc-footnote" id="fn1"><p>An atlas is a book of maps. '
+                    "Barnaby's favourite one shows every lighthouse on the coast.</p></aside>"
+                )
+            body = f"<section epub:type=\"chapter\"><h1>Chapter {i}<br/>{title}</h1>" + "".join(ps) + "</section>"
             z.writestr(f"OEBPS/ch{i}.xhtml", xhtml(title, body), compress_type=zipfile.ZIP_DEFLATED)
             manifest.append(f'<item id="ch{i}" href="ch{i}.xhtml" media-type="application/xhtml+xml"/>')
             spine.append(f'<itemref idref="ch{i}"/>')

@@ -37,6 +37,8 @@ Goal: the family reads in Bookbandit every day and Calibre-Web is switched off.
 
 - [x] Web reader for EPUB, AZW3/MOBI, FB2, CBZ (foliate-js) and PDF (pdf.js) with progress sync
 
+- [x] Reader essentials: highlights and notes, search inside a book, footnote pop-ups, time left in chapter, margins/justification/hyphenation/paragraph spacing, tap the middle to hide the toolbars (`ws/web`)
+
 - [x] Theme system: Dark, Nuclear, Retro, Pink, School, Gaming, Dinosaur, Storm (`ws/web`)
 
 - [x] Barnaby branding: logo, icon, empty states (`ws/web`)
