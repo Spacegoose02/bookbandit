@@ -10,6 +10,7 @@
  *   GET|POST /api/books/:id/audio/bookmarks    bookmarks with notes
  *   PATCH|DELETE /api/audio/bookmarks/:bookmarkId
  *   GET  /api/audio/continue                   "keep listening" shelf
+ *   GET  /api/books/:id/handoff                listen/read switching: chapter map and both positions
  *
  * Admins:
  *   GET|POST /api/admin/audiobooks/scan        scan AUDIOBOOKS_DIR
@@ -28,7 +29,8 @@ import { requireAdmin, requireReader } from "../auth/plugin.js";
 import type { Reader } from "../auth/reader.js";
 import { assertCanSee, ContentLockedError, visibleBooksWhere } from "../content/lock.js";
 import type { Db } from "../db/client.js";
-import { authors, bookAuthors, books } from "../db/schema.js";
+import { authors, bookAuthors, bookFiles, books, readingProgress } from "../db/schema.js";
+import { buildSyncMap, type ReadingLocator } from "@bookbandit/shared";
 import { audioProgress } from "../integrations/schema.js";
 import type { SecretBox } from "../integrations/secrets.js";
 import { getAbsSettings } from "../integrations/settings.js";
@@ -36,6 +38,7 @@ import { AbsError, AudiobookshelfClient, type AbsItemDetail, type FetchLike } fr
 import type { AbsSync } from "../integrations/audiobookshelf/sync.js";
 import { insideRoot, sendFile } from "../library/serve.js";
 import { audioBookmarks, audiobooks, audioPrefs } from "./schema.js";
+import { ebookChapters } from "./ebook-chapters.js";
 import type { AudiobookService } from "./service.js";
 import { progressMatchesBook, sourceFor, sourceKeys, type AudioSource } from "./sources.js";
 
@@ -62,6 +65,8 @@ const SinceQuery = z.object({ since: z.coerce.number().int().min(0).optional() }
 const AdminListQuery = z.object({ q: z.string().max(200).optional() });
 
 const DETAIL_TTL_MS = 60_000;
+/** Formats the web reader opens (apps/web/src/reader/formats.ts). */
+const READABLE = new Set(["epub", "azw3", "mobi", "fb2", "cbz", "pdf"]);
 const IMAGE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
 
 export interface AudioRouteOptions {
@@ -70,6 +75,8 @@ export interface AudioRouteOptions {
   fetchImpl: FetchLike;
   audiobooksDir: string;
   configDir: string;
+  /** Where the ebooks are, for matching their chapters to the audio (listen/read switching). */
+  booksDir?: string;
   service: AudiobookService;
   sync: AbsSync;
 }
@@ -288,6 +295,61 @@ export async function audioRoutes(app: FastifyInstance, opts: AudioRouteOptions)
       .run();
     sync.schedulePush(reader.userId, id);
     return { applied: true, progress: publicProgress(values) };
+  });
+
+  // ---------------------------------------------------------------- listen/read switching
+
+  /**
+   * Everything a client needs to switch between the audiobook and the ebook at the same spot:
+   * the ebook's chapter starts, the audio's chapters, the anchors matched between them, and the
+   * reader's latest position in each. Conversions use @bookbandit/shared handoff.ts.
+   */
+  app.get("/api/books/:id/handoff", async (req) => {
+    const reader = requireReader(req);
+    const { id } = parseOr404(IdParams, req.params);
+    const { book, source } = audioBookFor(reader, id);
+    const info = await describe(source, id, book.title);
+    const files = db.select({ relPath: bookFiles.relPath, format: bookFiles.format }).from(bookFiles).where(eq(bookFiles.bookId, id)).all();
+    const epub = files.find((f) => f.format === "epub");
+    const ebook = epub && opts.booksDir ? await ebookChapters(opts.booksDir, epub.relPath) : [];
+    const map = buildSyncMap(
+      ebook,
+      info.chapters.map((c) => ({ title: c.title, start: c.start })),
+      info.duration,
+    );
+    await sync.pull(reader.userId, id, book.absItemId);
+    const listening = progressFor(reader, book);
+    const reading = db
+      .select()
+      .from(readingProgress)
+      .where(and(eq(readingProgress.userId, reader.userId), eq(readingProgress.bookId, id)))
+      .get();
+    const locator = reading?.locator as ReadingLocator | undefined;
+    return {
+      bookId: id,
+      duration: info.duration,
+      hasEbook: files.some((f) => READABLE.has(f.format)),
+      ebookChapters: ebook,
+      audioChapters: info.chapters,
+      ...map,
+      reading: reading
+        ? {
+            percent: reading.percent,
+            cfi: locator?.kind === "epub" ? locator.cfi : null,
+            finished: reading.finished,
+            deviceName: reading.deviceName,
+            clientUpdatedAt: reading.clientUpdatedAt,
+          }
+        : null,
+      listening: listening
+        ? {
+            seconds: listening.currentTime,
+            finished: listening.finished,
+            deviceName: listening.deviceName,
+            clientUpdatedAt: listening.clientUpdatedAt,
+          }
+        : null,
+    };
   });
 
   /** "Keep listening" shelf: the reader's unfinished audiobooks they can still see. */

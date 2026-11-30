@@ -9,7 +9,9 @@ import { pendingAudioProgress, saveAudioProgress } from "./progress";
 import { chapterAt, formatTime, sleepLeft, sleepState, SPEEDS, type SleepTimer } from "./timeline";
 import type { AudioBook, AudioPrefs } from "./types";
 import { useAudioPlayer } from "./useAudioPlayer";
+import { secondsToPercent } from "@bookbandit/shared";
 import "./audio.css";
+import { atParam, HandoffOffer, ReadHereButton, useHandoff } from "../handoff/Handoff"; // listen/read switching
 
 const SAVE_EVERY_MS = 15_000;
 const SLEEP_CHOICES = [5, 15, 30, 45, 60] as const;
@@ -80,7 +82,17 @@ function savePrefs(bookId: string, prefs: Partial<AudioPrefs>) {
 
 function Player({ book, kid }: { book: AudioBook; kid: boolean }) {
   const navigate = useNavigate();
-  const start = useMemo(() => startPosition(book), [book]);
+  // Opened from "Listen from here" in the reader (?at=<seconds>): start there.
+  const [openAt] = useState(() => atParam(window.location.search, book.duration));
+  const start = useMemo(() => openAt ?? startPosition(book), [book, openAt]);
+  const handoff = useHandoff(book.bookId, true);
+  useEffect(() => {
+    if (openAt != null) window.history.replaceState(window.history.state, "", window.location.pathname); // a reload resumes normally
+  }, [openAt]);
+  const [opened] = useState(() => ({
+    percent: book.duration > 0 ? start / book.duration : 0,
+    updatedAt: openAt != null ? Number.MAX_SAFE_INTEGER : (book.progress?.clientUpdatedAt ?? 0),
+  }));
   const initialPrefs = useMemo(() => startPrefs(book), [book]);
   const [skipSilence, setSkipSilence] = useState(initialPrefs.skipSilence);
   const p = useAudioPlayer(book.tracks, start, { skipSilence });
@@ -187,6 +199,13 @@ function Player({ book, kid }: { book: AudioBook; kid: boolean }) {
       <button className="bb-btn bb-btn-ghost bb-listen-back" onClick={() => navigate(-1)}>
         ← Back
       </button>
+      <HandoffOffer
+        handoff={handoff}
+        opening="listen"
+        here={handoff ? { ...opened, percent: secondsToPercent(handoff, start) } : null}
+        kid={kid}
+        onJump={(t) => p.seek(t.seconds)}
+      />
       <div className="bb-listen-main">
         <div className="bb-listen-cover">
           {book.coverUrl ? <img src={book.coverUrl} alt="" /> : <div className="bb-cover bb-cover-blank">{book.title}</div>}
@@ -262,6 +281,7 @@ function Player({ book, kid }: { book: AudioBook; kid: boolean }) {
             >
               <span aria-hidden>🌙</span> {sleepLabel}
             </button>
+            <ReadHereButton handoff={handoff} seconds={p.now} onBeforeLeave={() => save.current({ keepalive: true })} />
             {book.chapters.length > 0 && (
               <button className="bb-btn" aria-expanded={panel === "chapters"} onClick={() => setPanel(panel === "chapters" ? "none" : "chapters")}>
                 Chapters
