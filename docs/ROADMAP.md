@@ -145,6 +145,12 @@ Goal: the kids' side feels finished and the server looks after itself.
 
 - [x] Release v0.2.0 (`ws/ops`)
 
+## Phase 6: Top tier
+
+Goal: everything Kindle, Goodreads, Kavita and Audiobookshelf do that a family still misses.
+
+- [x] Personal library: Want to read and own shelves, star ratings and reviews shown to the family, followed authors, grown-up reading stats and year in review with a reading challenge, notifications (`ws/personal`)
+
 ## Owner checks on real devices
 
 - [ ] Android app on a Fire tablet and an Android tablet

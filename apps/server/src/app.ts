@@ -42,6 +42,7 @@ import { librarianPlugin, type LibrarianOptions } from "./librarian/index.js";
 import { KepubConverter } from "./kobo/kepub.js";
 import { join } from "node:path";
 import { familyAppsPlugin, type FamilyAppsOptions } from "./family-apps/index.js";
+import { personalPlugin } from "./personal/index.js";
 
 /** Test seams for outside services. */
 export interface AppDeps {
@@ -61,6 +62,7 @@ export interface AppDeps {
   audio?: Pick<AudioOptions, "pullTimeoutMs">;
   librarian?: Pick<LibrarianOptions, "convert" | "tools" | "fetchImpl">;
   familyApps?: Pick<FamilyAppsOptions, "fetchImpl" | "reportEveryMs">;
+  personal?: { now?: () => number };
 }
 
 export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Promise<FastifyInstance> {
@@ -168,6 +170,7 @@ export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Prom
   });
   await app.register(importsPlugin, { db, box, configDir: config.CONFIG_DIR, ...deps.imports });
   await app.register(familyAppsPlugin, { db, box, ...deps.familyApps });
+  await app.register(personalPlugin, { db, ...deps.personal }); // ws/personal
   await app.register(backupPlugin, {
     db,
     configDir: config.CONFIG_DIR,
