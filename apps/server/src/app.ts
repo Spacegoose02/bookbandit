@@ -24,6 +24,7 @@ import { integrationsPlugin, lazyBox, type IntegrationsOptions } from "./integra
 import { loadOrCreateKey } from "./integrations/secrets.js";
 import { adminLibraryRoutes } from "./routes/admin-library.js";
 import { adminSettingsRoutes, resolveLookup } from "./routes/admin-settings.js";
+import { bookClubPlugin } from "./bookclub/index.js";
 import { familyRoutes } from "./routes/admin-family.js";
 import { jobsPlugin } from "./jobs/index.js";
 import { requestsPlugin, type RequestsOptions } from "./requests/index.js";
@@ -116,6 +117,7 @@ export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Prom
   await app.register(adminLibraryRoutes, { db });
   await app.register(adminSettingsRoutes, { db, box, config });
   await app.register(familyRoutes, { db });
+  await app.register(bookClubPlugin, { db }); // family book club
   await app.register(integrationsPlugin, {
     db,
     configDir: config.CONFIG_DIR,

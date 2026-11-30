@@ -159,6 +159,8 @@ Goal: things no other self-hosted library does for a family.
 
 - [x] Barnaby's spoiler-free "story so far" and who's who, up to the reader's position (`ws/ai`)
 
+- [x] Family book club: where everyone is, shared margin notes and replies, notes ahead of you hidden; parents can read a kid's highlights (`bookclub`)
+
 ## Personal library
 
 Goal: what Goodreads, StoryGraph and Kindle do for a grown-up's own reading.

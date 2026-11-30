@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HIGHLIGHT_COLORS, type HighlightColor } from "./annotations";
 
 /** Where the menu points: the selected text's box, in page coordinates. */
@@ -21,13 +21,15 @@ interface Props {
   onSearch?(): void;
   onDelete?(): void;
   onClose(): void;
+  /** Extra buttons for the actions row (book club sharing). */
+  extra?: ReactNode;
 }
 
 /**
  * The pop-up over selected text (or a tapped highlight): pick a color, add a note, copy, search,
  * or delete. Extra actions (book club sharing) can be appended to the actions row.
  */
-export function HighlightMenu({ anchor, color, note, startEditing, onColor, onSaveNote, onCopy, onSearch, onDelete, onClose }: Props) {
+export function HighlightMenu({ anchor, color, note, startEditing, onColor, onSaveNote, onCopy, onSearch, onDelete, onClose, extra }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(!!startEditing);
   const [draft, setDraft] = useState(note ?? "");
@@ -121,6 +123,7 @@ export function HighlightMenu({ anchor, color, note, startEditing, onColor, onSa
                 Delete
               </button>
             )}
+            {extra}
           </div>
         </>
       )}

@@ -34,6 +34,7 @@ import { SearchPanel } from "./SearchPanel";
 import { LINE_WIDTHS } from "./readerCss";
 import "./reader-essentials.css";
 import { atParam, ListenHereButton, ReaderHandoffOffer } from "../handoff/Handoff"; // listen/read switching
+import { ReaderClubButton, ShareToClubButtons } from "../bookclub/BookClub"; // family book club
 
 type Panel = null | "settings" | "bookmarks" | "contents" | "search";
 
@@ -571,6 +572,13 @@ export function ReaderPage() {
             ☰
           </button>
         )}
+        <ReaderClubButton
+          bookId={id}
+          ready={status === "ready"}
+          kid={kid}
+          locator={pdfPos ? pageLocator(pdfPos) : loc?.cfi ? { kind: "epub", cfi: loc.cfi, percent: loc.fraction ?? 0 } : null}
+          goTo={(l, f) => (l.kind === "epub" && l.cfi ? void viewRef.current?.goTo(l.cfi) : l.kind === "page" ? void pdfRef.current?.goTo(l.page) : pdfRef.current ? void pdfRef.current.goTo(Math.round(f * (pdfRef.current.total - 1))) : void viewRef.current?.goToFraction(f))}
+        />
         <ListenHereButton bookId={id} hasAudio={!!(book?.hasAudio || book?.absItemId) && status === "ready"} fraction={pdfPos ? fraction(pdfPos) : (loc?.fraction ?? 0)} kid={kid} />
         <button className="bb-icon-btn" aria-label={here ? "Remove bookmark" : "Bookmark this page"} aria-pressed={!!here} onClick={toggleBookmark}>
           {kid ? (here ? "⭐" : "☆") : here ? "🔖" : "📑"}
@@ -804,6 +812,7 @@ export function ReaderPage() {
               : undefined
           }
           onDelete={selHighlight ? () => (deleteMark(selHighlight), closeSel()) : undefined}
+          extra={selHighlight ? <ShareToClubButtons bookId={id} bookmarkId={selHighlight.id} onShared={(m) => (setToast(m), closeSel())} /> : undefined}
         />
       )}
       {footnote && (

@@ -18,6 +18,7 @@ import { BrowsePage } from "./library/BrowsePage";
 import { HomePage } from "./library/HomePage";
 import { flushAllPending } from "./reader/progressSync";
 import { ReaderPage } from "./reader/ReaderPage";
+import { ClubPage } from "./bookclub/BookClub"; // family book club
 import { RequestsPage } from "./requests/RequestsPage";
 import { SettingsPage } from "./themes/ThemePicker";
 import { AiSettingsPage } from "./ai/AiSettingsPage";
@@ -77,6 +78,7 @@ export function App() {
         <Route path="barnaby/find" element={<FindBookPage />} />
         <Route path="barnaby/settings" element={<AiSettingsPage />} />
         <Route path="listen/:id" element={<ListenPage />} />
+        <Route path="club/:id" element={<ClubPage />} /> {/* family book club */}
         <Route path="storyteller/setup" element={<StorytellerSetup />} />
         <Route path="discover" element={<DiscoverPage />} />
         <Route path="discover/kindle-import" element={<KindleImportPage />} />
