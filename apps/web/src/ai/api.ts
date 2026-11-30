@@ -215,6 +215,8 @@ export interface AiApi {
   chat(body: ChatBody): Promise<ChatResponse>;
   /** Like chat, calling `onDelta` with each piece of the reply as Barnaby writes it. */
   chatStream(body: ChatBody, onDelta: (text: string) => void): Promise<ChatResponse>;
+  /** Spoiler-free recap and who's who up to the reader's position; starts a book chat. */
+  storySoFar(bookId: string, position?: number): Promise<ChatResponse>;
   similar(bookId: string, limit?: number): Promise<FoundBook[]>;
   meaningSearch(q: string, limit?: number): Promise<{ available: boolean; items: FoundBook[]; error?: string }>;
   smartRequest(text: string, forKidId?: string): Promise<SmartRequestResult>;
@@ -320,6 +322,7 @@ export const httpAiApi: AiApi = {
   status: () => request("/api/ai/status"),
   chat: (body) => request("/api/ai/chat", post(body)),
   chatStream,
+  storySoFar: (bookId, position) => request(`/api/ai/books/${enc(bookId)}/story-so-far`, post(position == null ? {} : { position })),
   similar: (bookId, limit = 8) =>
     request<{ items: FoundBook[] }>(`/api/ai/books/${enc(bookId)}/similar?limit=${limit}`).then((r) => r.items),
   meaningSearch: (q, limit = 12) => request(`/api/ai/search?${new URLSearchParams({ q, limit: String(limit) })}`),
@@ -719,6 +722,14 @@ export const demoAiApi: AiApi = {
   metadataSuggestions: async () => structuredClone(DEMO_METADATA),
   acceptMetadata: async (mid) => void DEMO_METADATA.splice(DEMO_METADATA.findIndex((m) => m.id === mid), 1),
   dismissMetadata: async (mid) => void DEMO_METADATA.splice(DEMO_METADATA.findIndex((m) => m.id === mid), 1),
+  storySoFar: async (bookId) => {
+    const kid = demoKid();
+    const r = await demoAiApi.chat({ message: kid ? "What's happened so far?" : "Catch me up: what has happened in the story so far, and who are the main characters?", bookId });
+    r.reply.content = kid
+      ? "So far: Barnaby lives in the attic of the old town library. 🦝 One night he finds a story about a lighthouse, but a page has been torn out! Now he wants to find the missing page.\n\nWho's who:\n- Barnaby: a raccoon with round glasses who loves books\n- The lighthouse keeper: in the story Barnaby is reading, looking for a little boat lost in the fog"
+      : "So far: Barnaby, a raccoon who lives in the attic of the old town library, picks a story about a lighthouse keeper searching for a boat lost in the fog. Just as it gets exciting he finds the next page has been torn out along the spine, and he sets off through the library to find out who took it and why.\n\nWho's who:\n- Barnaby: the raccoon librarian, curious and careful with books\n- The lighthouse keeper: hero of the story Barnaby is reading\n- The little boat: lost at sea in that story, still missing where you are";
+    return r;
+  },
   chat: async (body) => {
     const kid = demoKid();
     await new Promise((r) => setTimeout(r, 700));

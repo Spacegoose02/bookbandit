@@ -14,6 +14,7 @@ import { toReader } from "../auth/reader.js";
 import { visibleBooksWhere } from "../content/lock.js";
 import type { AiContext } from "./context.js";
 import { chatTurn, conversationMessages } from "./chat.js";
+import { recapRequest } from "./prompts.js";
 import { kidAccess, kidSettings, saveKidSettings, sentToday, KID_BLOCK_MESSAGES } from "./kids.js";
 import { aiConversations } from "./schema.js";
 import { getAiSettings, providerFor } from "./settings.js";
@@ -31,6 +32,9 @@ const ChatBody = z.object({
   position: z.number().min(0).max(1).optional(),
   webSearch: z.boolean().optional(),
 });
+
+const RecapBody = z.object({ position: z.number().min(0).max(1).optional() });
+const BookParams = z.object({ bookId: z.string().min(1).max(64) });
 
 const ListQuery = z.object({
   bookId: z.string().max(64).optional(),
@@ -130,6 +134,19 @@ export async function aiRoutes(app: FastifyInstance, ctx: AiContext & { runner: 
   app.post("/api/ai/chat", async (req) => {
     const reader = requireReader(req);
     return chatTurn(ctx, reader, ChatBody.parse(req.body));
+  });
+
+  /**
+   * "Story so far": a spoiler-free recap and character list up to the reader's position (the
+   * position sent, else their synced one). It's an ordinary book chat turn underneath, so the
+   * content lock, kid limits, moderation and the parent log all apply, and the reader can keep
+   * asking in the same conversation.
+   */
+  app.post("/api/ai/books/:bookId/story-so-far", async (req) => {
+    const reader = requireReader(req);
+    const { bookId } = BookParams.parse(req.params);
+    const body = RecapBody.parse(req.body ?? {});
+    return chatTurn(ctx, reader, { message: recapRequest(reader.isKid), bookId, position: body.position, recap: true });
   });
 
   /**

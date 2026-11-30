@@ -15,13 +15,11 @@ const ADULT_STARTERS = [
   "Which books here are good for a 9 year old?",
   "Find me a short mystery",
 ];
-const BOOK_STARTERS_KID = ["What's happened so far?", "Who is in this story?", "What does a hard word mean?"];
-const BOOK_STARTERS = [
-  "Recap what's happened so far",
-  "Remind me who the main characters are",
-  "Explain the last chapter",
-  "What themes are showing up?",
-];
+/** The first book starter asks for the "story so far" recap (a whole-book, spoiler-free summary and who's who). */
+const RECAP_KID = "📜 What's happened so far?";
+const RECAP = "📜 Story so far, and who's who";
+const BOOK_STARTERS_KID = [RECAP_KID, "What does a hard word mean?"];
+const BOOK_STARTERS = [RECAP, "Explain the last chapter", "What themes are showing up?"];
 
 export interface BarnabyChatProps {
   status: AiStatus;
@@ -72,7 +70,7 @@ export function BarnabyChat({
     end.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
   }, [messages, sending, partial, readOnly]);
 
-  async function send(message: string) {
+  async function send(message: string, opts: { recap?: boolean } = {}) {
     const trimmed = message.trim();
     if (!trimmed || sending) return;
     setSending(true);
@@ -89,15 +87,18 @@ export function BarnabyChat({
     setText("");
     setPartial("");
     try {
-      const r = await aiApi.chatStream(
-        {
-          message: trimmed,
-          conversationId: convId ?? undefined,
-          bookId: convId ? undefined : book?.id,
-          webSearch: web || undefined,
-        },
-        (piece) => setPartial((p) => p + piece),
-      );
+      const r =
+        opts.recap && book
+          ? await aiApi.storySoFar(book.id)
+          : await aiApi.chatStream(
+              {
+                message: trimmed,
+                conversationId: convId ?? undefined,
+                bookId: convId ? undefined : book?.id,
+                webSearch: web || undefined,
+              },
+              (piece) => setPartial((p) => p + piece),
+            );
       setPartial("");
       setMessages((m) => [...m.filter((x) => x !== pending), r.message, r.reply]);
       setRemaining(r.remainingToday);
@@ -173,7 +174,12 @@ export function BarnabyChat({
         {!readOnly && messages.length === 0 && !sending && (
           <div className="bb-chat-starters">
             {starters.map((s) => (
-              <button key={s} type="button" className="bb-chip" onClick={() => void send(s)}>
+              <button
+                key={s}
+                type="button"
+                className={`bb-chip${s === RECAP || s === RECAP_KID ? " is-recap" : ""}`}
+                onClick={() => void send(s, { recap: s === RECAP || s === RECAP_KID })}
+              >
                 {s}
               </button>
             ))}
@@ -264,7 +270,20 @@ function MessageText({ text, sources }: { text: string; sources: AiSource[] }) {
     <>
       {blocks.map((b, i) => {
         const lines = b.split("\n");
-        if (lines.every((l) => /^\s*([-*•]|\d+\.)\s+/.test(l)))
+        const isItem = (l: string) => /^\s*([-*•]|\d+\.)\s+/.test(l);
+        // "Who's who:" followed by a list: a heading line, then the list.
+        if (lines.length > 2 && !isItem(lines[0]!) && lines.slice(1).every(isItem))
+          return (
+            <Fragment key={i}>
+              <p>{inline(lines[0]!)}</p>
+              <ul>
+                {lines.slice(1).map((l, j) => (
+                  <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ""))}</li>
+                ))}
+              </ul>
+            </Fragment>
+          );
+        if (lines.every(isItem))
           return (
             <ul key={i}>
               {lines.map((l, j) => (
