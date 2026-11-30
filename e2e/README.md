@@ -46,6 +46,7 @@ The ids and tokens go to `.run/state.json` for the tests.
 | Discover: "popular in your family" | `lock-discover-requests.spec.ts` |
 | Requests: a locked title is never "already in the library" | `lock-discover-requests.spec.ts` |
 | Audio (tracks, cover, progress, bookmarks), chapter quizzes and word help on a locked book | `lock-wave3.spec.ts` |
+| Offline web app: a kid on the same browser gets none of a grown-up's saved books or remembered pages | `web-offline.spec.ts` |
 
 Each door also has a control (Dad's sign-in sees the adult book) so a test can't pass by
 returning nothing. A new endpoint that returns books gets a line here and a check in the right spec.
