@@ -12,6 +12,7 @@ import { ListenButton } from "../audio/ListenButton";
 import { SendToKindleButton } from "../kindle/SendToKindleButton";
 import { ElsewhereLinks } from "../imports/ElsewhereLinks";
 import { MoreLikeThis } from "../ai/MoreLikeThis";
+import { BookClubCard } from "../bookclub/BookClub"; // family book club
 import { useSession } from "../app/session";
 import { useBookEditor, useBookEdited } from "../admin/BookEditHost";
 import { ApproveForKids } from "../family/approved"; // families: parent approved
@@ -148,6 +149,7 @@ export function BookPage() {
           )}
         </dl>
       </div>
+      <BookClubCard bookId={book.id} />
       <MoreLikeThis bookId={book.id} kid={me?.isKid} />
     </div>
   );

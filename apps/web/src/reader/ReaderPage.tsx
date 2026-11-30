@@ -15,6 +15,7 @@ import { ReadingTimer } from "./readingTimer";
 import { useReaderPrefs } from "./useReaderPrefs";
 import { ReadAloudLayer } from "../readaloud/ReadAloudLayer"; // ws/readaloud hook
 import { atParam, ListenHereButton, ReaderHandoffOffer } from "../handoff/Handoff"; // listen/read switching
+import { ReaderClubButton } from "../bookclub/BookClub"; // family book club
 
 type Panel = null | "settings" | "bookmarks" | "contents";
 
@@ -298,6 +299,13 @@ export function ReaderPage() {
             ☰
           </button>
         )}
+        <ReaderClubButton
+          bookId={id}
+          ready={status === "ready"}
+          kid={kid}
+          locator={pdfPos ? pageLocator(pdfPos) : loc?.cfi ? { kind: "epub", cfi: loc.cfi, percent: loc.fraction ?? 0 } : null}
+          goTo={(l, f) => (l.kind === "epub" && l.cfi ? void viewRef.current?.goTo(l.cfi) : l.kind === "page" ? void pdfRef.current?.goTo(l.page) : pdfRef.current ? void pdfRef.current.goTo(Math.round(f * (pdfRef.current.total - 1))) : void viewRef.current?.goToFraction(f))}
+        />
         <ListenHereButton bookId={id} hasAudio={!!(book?.hasAudio || book?.absItemId) && status === "ready"} fraction={pdfPos ? fraction(pdfPos) : (loc?.fraction ?? 0)} kid={kid} />
         <button className="bb-icon-btn" aria-label={here ? "Remove bookmark" : "Bookmark this page"} aria-pressed={!!here} onClick={toggleBookmark}>
           {kid ? (here ? "⭐" : "☆") : here ? "🔖" : "📑"}

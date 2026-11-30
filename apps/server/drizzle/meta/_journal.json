@@ -127,6 +127,13 @@
       "when": 1794783125882,
       "tag": "0017_families",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1796067922273,
+      "tag": "0018_bookclub",
+      "breakpoints": true
     }
   ]
 }

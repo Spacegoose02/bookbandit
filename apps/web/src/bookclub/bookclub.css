@@ -1,0 +1,228 @@
+/* Family book club: book page card, club page, reader panel. Theme variables from styles.css. */
+.bb-club-card {
+  margin: 28px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+}
+.bb-club-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bb-club-card-head h2 {
+  margin: 0;
+}
+.bb-club-link {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  color: var(--bb-text);
+  text-decoration: none;
+}
+.bb-club-link:hover {
+  border-color: var(--bb-accent);
+}
+.bb-club-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bb-accent);
+  color: var(--bb-accent-text);
+  font-weight: 700;
+  line-height: 1;
+}
+.bb-club-members {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bb-club-members li {
+  display: grid;
+  grid-template-columns: auto minmax(5em, 9em) 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.bb-club-members li.is-me .bb-club-member-name {
+  font-weight: 700;
+}
+.bb-club-member-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bb-club-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bb-text) 12%, transparent);
+}
+.bb-club-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bb-accent);
+}
+.bb-club-start {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.bb-club-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+}
+.bb-club-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.bb-club-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Club page */
+.bb-club-page {
+  max-width: 860px;
+}
+.bb-club-hero {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+.bb-club-hero h1 {
+  margin: 4px 0;
+}
+.bb-club-cover {
+  width: 120px;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+.bb-club-page section {
+  margin-top: 28px;
+}
+.bb-club-notes {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bb-club-note {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+}
+.bb-club-note > div {
+  flex: 1;
+  min-width: 0;
+}
+.bb-club-note p {
+  margin: 0 0 6px;
+}
+.bb-club-note.is-ahead {
+  border-style: dashed;
+  background: transparent;
+}
+.bb-club-note.is-revealed {
+  border-color: var(--bb-accent);
+}
+.bb-club-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bb-club-note-head .bb-btn {
+  margin-left: auto;
+}
+.bb-club-quote {
+  margin: 6px 0 8px;
+  padding: 8px 12px;
+  border-left: 4px solid #e8c547;
+  border-radius: 4px;
+  background: color-mix(in srgb, #e8c547 16%, transparent);
+  font-family: Georgia, "Times New Roman", serif;
+}
+.bb-club-quote.is-green {
+  border-color: #5dbb63;
+  background: color-mix(in srgb, #5dbb63 16%, transparent);
+}
+.bb-club-quote.is-blue {
+  border-color: #4a90d9;
+  background: color-mix(in srgb, #4a90d9 16%, transparent);
+}
+.bb-club-quote.is-pink {
+  border-color: #e06c9f;
+  background: color-mix(in srgb, #e06c9f 16%, transparent);
+}
+.bb-club-note-text {
+  white-space: pre-wrap;
+}
+.bb-club-replies {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--bb-border);
+  list-style: none;
+}
+.bb-club-replies li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.bb-club-reply {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.bb-club-reply .bb-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Reader panel */
+.bb-club-panel {
+  width: min(420px, 100vw);
+}
+.bb-club-add {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+.bb-club-notes.is-compact .bb-club-reply {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .bb-club-hero {
+    flex-direction: column;
+  }
+  .bb-club-members li {
+    grid-template-columns: auto 1fr auto;
+  }
+  .bb-club-members .bb-club-bar {
+    grid-column: 1 / -1;
+  }
+}
