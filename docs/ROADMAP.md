@@ -145,6 +145,12 @@ Goal: the kids' side feels finished and the server looks after itself.
 
 - [x] Release v0.2.0 (`ws/ops`)
 
+## Family standouts
+
+Goal: things no other self-hosted library does for a family.
+
+- [x] Switch between the audiobook and the ebook at the same spot, with an offer to pick up where the other left off (`ws/audio`)
+
 ## Owner checks on real devices
 
 - [ ] Android app on a Fire tablet and an Android tablet

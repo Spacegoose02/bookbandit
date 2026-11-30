@@ -9,6 +9,8 @@ export interface ZipReader {
   names: string[];
   /** Reads one entry fully (throws if it's bigger than maxBytes). */
   read(name: string, maxBytes?: number): Promise<Buffer>;
+  /** Uncompressed size of an entry, or undefined when it isn't there. */
+  sizeOf(name: string): number | undefined;
   close(): void;
 }
 
@@ -28,6 +30,7 @@ export function openZip(path: string): Promise<ZipReader> {
         resolve({
           names: [...entries.keys()],
           read: (name, maxBytes = DEFAULT_MAX) => readEntry(zip, entries, name, maxBytes),
+          sizeOf: (name) => (entries.get(name) ?? findCaseInsensitive(entries, name))?.uncompressedSize,
           close: () => zip.close(),
         });
       });
