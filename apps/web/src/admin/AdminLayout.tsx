@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router";
 import { useSession } from "../app/session";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import "./admin.css";

@@ -1,6 +1,6 @@
 /** Small building blocks shared by the admin and family pages. */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { CONTENT_RATINGS, RATING_LABELS, type ContentRating } from "@bookbandit/shared";
 
 /** Load data once (and again on reload()). Keeps the last good value while reloading. */

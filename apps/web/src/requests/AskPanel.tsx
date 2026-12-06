@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import { RATING_LABELS } from "@bookbandit/shared";
 import { BarnabySays } from "../brand/Barnaby";
 import { requestsApi } from "./api";

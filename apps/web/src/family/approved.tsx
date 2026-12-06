@@ -9,7 +9,7 @@
  * /api/shelves/kids/:kidId/books/:bookId (one kid). See docs/admin-api.md#parent-approved.
  */
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { isDemo, request } from "../api/client";
 import { Card, Cover, ErrorNote, useAction, useLoad } from "../admin/ui";
 import { adminApi } from "../admin/api";

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { BookDetail } from "../api/types";
 
 /** "Listen" on the book page, when the book has an audiobook (a local folder or Audiobookshelf). */

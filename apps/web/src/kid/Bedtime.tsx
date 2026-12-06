@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import type { BedtimeStatus } from "@bookbandit/shared";
 import { isDemo } from "../api/client";
 import { useSession } from "../app/session";

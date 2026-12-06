@@ -1,6 +1,6 @@
 /** The bell in the top bar and the /notifications page. */
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { personalApi } from "./api";
 import type { AppNotification } from "./types";
 import "./personal.css";

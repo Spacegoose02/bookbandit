@@ -3,7 +3,7 @@
  * the author, and what the rest of the household thought.
  */
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { AuthorRef } from "../api/types";
 import { personalApi } from "./api";
 import { StarPicker, StarsShown } from "./Stars";

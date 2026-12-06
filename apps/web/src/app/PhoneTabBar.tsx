@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation } from "react-router";
 import { isDemo } from "../api/client";
 import type { Me } from "../api/types";
 import { webOfflineSupported } from "../offline/saved";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { STICKER_REASON_LABELS, type NewAward, type RewardBadge, type RewardsSummary, type RewardSticker } from "@bookbandit/shared";
 import { BarnabySays } from "../brand/Barnaby";
 import { useLoad } from "../admin/ui";

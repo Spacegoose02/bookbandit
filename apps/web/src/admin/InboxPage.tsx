@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import type { ContentRating } from "@bookbandit/shared";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import { adminApi, type BarnabyFix, type BarnabyRating, type FixValue, type InboxFilter, type InboxItem, type PossibleDuplicate, type UnratedBook } from "./api";
