@@ -1,6 +1,6 @@
 /** /my/stats: a grown-up's reading year in numbers, with a yearly book challenge. */
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Cover } from "../library/BookCard";
 import { personalApi } from "./api";
 import { StarsShown } from "./Stars";

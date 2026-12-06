@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import { api, ApiError } from "../api/client";
 import type { BookSummary } from "../api/types";
 import { BarnabyEmpty } from "../brand/Barnaby";

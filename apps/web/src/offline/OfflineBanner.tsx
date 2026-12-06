@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { useOnline } from "./register";
 import { webOfflineSupported } from "./saved";
 import "./offline.css";

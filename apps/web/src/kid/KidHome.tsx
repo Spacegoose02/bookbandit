@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { ContentRating, RewardsSummary } from "@bookbandit/shared";
 import { api } from "../api/client";
 import type { BookSummary, Shelf } from "../api/types";

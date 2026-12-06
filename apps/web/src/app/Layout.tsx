@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router";
 import { isDemo } from "../api/client";
 import { PhoneTabBar } from "./PhoneTabBar";
 import { OfflineBanner } from "../offline/OfflineBanner";

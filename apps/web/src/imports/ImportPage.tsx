@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { CONTENT_RATINGS, RATING_LABELS, type ContentRating } from "@bookbandit/shared";
 import { Bar, Card, ErrorNote, timeAgo, useAction, useLoad } from "../admin/ui";
 import {

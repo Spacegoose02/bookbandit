@@ -2,6 +2,7 @@
 
 Backups, end-to-end tests, hardening, performance and releases (`ws/ops`). Newest first.
 
+- 2026-12-06: CI unblocked. The web app moves from `react-router-dom` 6 to `react-router` 7.18.7 (imports now come from `react-router`), which clears the high-severity advisory GHSA-x8j4-g9rr-8j87 that failed the audit check. The Docker image moves from Debian bookworm to trixie because current Calibre releases need glibc 2.38; `libasound2` is `libasound2t64` there.
 - 2026-11-14: The Release workflow also starts the Android build on the new tag; a tag pushed by a workflow doesn't start the Android build that follows Docker, so v0.4.0 first shipped without its APK. The Android workflow can also be run by hand with a release tag to build that tag and attach the APK.
 - 2026-11-14: **Release workflow**: Actions > Release > Run workflow with a version such as `0.4.0` checks CI passed on main, creates the `v0.4.0` tag and starts the Docker and desktop release builds (the Android APK follows the Docker run), so nobody has to push a tag by hand. Pushing a tag by hand still works.
 - 2026-11-14: Nightly SQLite backups to `/config/backups` (keep 7), **Back up now** and downloads on the

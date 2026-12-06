@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { useSession } from "../app/session";
 import { requestsApi } from "./api";
 import { AskPanel } from "./AskPanel";

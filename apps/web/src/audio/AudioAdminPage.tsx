@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Card, ErrorNote, RatingPill, timeAgo, useAction, useLoad } from "../admin/ui";
 import type { ContentRating } from "@bookbandit/shared";
 import { audioAdminApi, type AbsAccountRow, type AbsImportResult } from "./adminApi";

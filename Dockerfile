@@ -6,7 +6,8 @@
 # apps/server/src/config.ts. See docker/README.md.
 
 ARG NODE_VERSION=22
-ARG DEBIAN_RELEASE=bookworm
+# trixie: current Calibre releases need glibc 2.38+ (bookworm has 2.36).
+ARG DEBIAN_RELEASE=trixie
 
 # ---------------------------------------------------------------------------------------------
 # 1. Build the TypeScript and the web app once, on the build machine's own CPU (no emulation).
@@ -90,7 +91,7 @@ RUN apt-get update \
       ca-certificates tini xz-utils \
       libegl1 libgl1 libopengl0 libglx0 libxkbcommon0 libxkbfile1 libxcb-cursor0 \
       libnss3 libfontconfig1 libfreetype6 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 \
-      libasound2 fonts-dejavu-core \
+      libasound2t64 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=tools /opt/calibre /opt/calibre

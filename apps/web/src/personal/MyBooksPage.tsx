@@ -3,7 +3,7 @@
  * and reading stats (/my/stats).
  */
 import { useEffect, useState } from "react";
-import { Link, NavLink, useParams } from "react-router-dom";
+import { Link, NavLink, useParams } from "react-router";
 import { BookCard } from "../library/BookCard";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import { personalApi } from "./api";

@@ -5,7 +5,7 @@ import { ConnectionsPage } from "./admin/ConnectionsPage";
 import { InboxPage, ReviewPage } from "./admin/InboxPage";
 import { PeoplePage } from "./admin/PeoplePage";
 import { FamilyPage, KidPage } from "./family/FamilyPage";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router";
 import { api } from "./api/client";
 import { Layout } from "./app/Layout";
 import { SignIn } from "./auth/SignIn";

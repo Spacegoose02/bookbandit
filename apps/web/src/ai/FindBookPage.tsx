@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { RATING_LABELS, type ContentRating } from "@bookbandit/shared";
 import { useSession } from "../app/session";
 import { BarnabyAvatar, BarnabyEmpty } from "../brand/Barnaby";

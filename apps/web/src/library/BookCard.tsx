@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { api } from "../api/client";
 import type { BookSummary } from "../api/types";
 import { useBookEditor } from "../admin/BookEditHost";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 import type { FoliateLocation, FoliateView } from "foliate-js/view.js";
 import { Overlayer } from "foliate-js/overlayer.js";
 import { api, ApiError } from "../api/client";
