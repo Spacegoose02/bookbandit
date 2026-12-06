@@ -299,6 +299,16 @@ export function AiSettingsPage() {
         </label>
       </section>
 
+      <section className="bb-settings-card" id="barnaby-requests">
+        <h2>Books that aren't in the library</h2>
+        <p className="bb-muted">
+          When Barnaby suggests a book you don't have yet, he can ask for it. Requests go to{" "}
+          <Link to="/requests">Requests</Link> like any other: a kid's waits for a parent to say yes, a grown-up's for an admin,
+          one above a kid's reading level is turned down at once, and an approved one downloads when a downloader is set up.
+        </p>
+        <ChatRequestChoices value={s.chatRequests ?? DEFAULT_CHAT_REQUESTS} onChange={(chatRequests) => set({ chatRequests })} />
+      </section>
+
       <section className="bb-settings-card">
         <h2>Web search (SearXNG)</h2>
         <label className="bb-switch">
@@ -511,6 +521,38 @@ function ReviewLinks({ inInbox, total, rest, restLabel }: { inInbox: number; tot
       {inInbox > 0 && others > 0 && " · "}
       {others > 0 && restLink}
     </>
+  );
+}
+
+type ChatRequestSettings = NonNullable<AiSettings["chatRequests"]>;
+const DEFAULT_CHAT_REQUESTS: ChatRequestSettings = { mode: "barnaby", kids: true };
+
+const CHAT_REQUEST_MODES: { mode: ChatRequestSettings["mode"]; title: string; text: string }[] = [
+  { mode: "barnaby", title: "Barnaby requests them", text: "Ask him “can you get Matilda?” and he files the request himself. Books he suggests also get an “Ask for this book” button." },
+  { mode: "button", title: "Button only", text: "Books he suggests get an “Ask for this book” button; he doesn't file requests himself." },
+  { mode: "off", title: "Off", text: "He only names them and says a grown-up can request them." },
+];
+
+/** What Barnaby may do with books he suggests that aren't in the library. */
+function ChatRequestChoices({ value, onChange }: { value: ChatRequestSettings; onChange: (v: ChatRequestSettings) => void }) {
+  return (
+    <div className="bb-rating-helper-choices" role="radiogroup" aria-label="Requests from the chat">
+      {CHAT_REQUEST_MODES.map((m) => (
+        <label key={m.mode} className="bb-field bb-field-inline">
+          <input type="radio" name="bb-chat-requests" checked={value.mode === m.mode} onChange={() => onChange({ ...value, mode: m.mode })} />
+          <span>
+            <b>{m.title}.</b> {m.text}
+          </span>
+        </label>
+      ))}
+      <label className="bb-field bb-field-inline">
+        <input type="checkbox" checked={value.kids} disabled={value.mode === "off"} onChange={(e) => onChange({ ...value, kids: e.target.checked })} />
+        <span>
+          <b>Kids too.</b> Barnaby may name well-known books for their age that you don't have, and ask for them. A parent still
+          approves every kid's request. Off: in kids' chats he only talks about books already in the library.
+        </span>
+      </label>
+    </div>
   );
 }
 

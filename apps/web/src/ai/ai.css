@@ -769,3 +769,63 @@
   background: color-mix(in srgb, var(--bb-accent) 16%, var(--bb-surface));
   font-weight: 700;
 }
+
+/* Books Barnaby named that aren't in the library, with their request or a button to ask. */
+.bb-chat-missing {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--bb-border);
+  background: color-mix(in srgb, var(--bb-accent) 8%, var(--bb-surface));
+}
+.bb-chat-missing-head {
+  margin: 0 0 6px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--bb-muted);
+}
+.bb-chat-missing ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.bb-chat-missing li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.bb-chat-missing-title {
+  min-width: 0;
+}
+.bb-chip.is-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--bb-accent-text);
+  background: var(--bb-accent);
+  border: 0;
+}
+.bb-chip.is-ask:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.bb-chat-missing-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.bb-chat-missing-status.is-declined,
+.bb-chat-missing-status.is-failed {
+  opacity: 0.75;
+}
+.bb-chat.is-kid .bb-chip.is-ask {
+  font-size: 1.05em;
+  padding: 8px 14px;
+}

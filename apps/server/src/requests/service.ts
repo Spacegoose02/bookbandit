@@ -15,8 +15,11 @@ import type { Db } from "../db/client.js";
 import { bookRequests, books, jobs, users } from "../db/schema.js";
 import type { Reader } from "../auth/reader.js";
 import { isFamilyParentOf } from "../auth/permissions.js";
-import { assertCanSee, ContentLockedError } from "../content/lock.js";
+import { assertCanSee, ContentLockedError, visibleBooksWhere } from "../content/lock.js";
+import { toIsbn13 } from "../metadata/isbn.js";
+import type { LookupOptions } from "../metadata/lookup.js";
 import { sortTitle } from "../metadata/text.js";
+import { guessRating } from "./search.js";
 
 export type RequestRow = typeof bookRequests.$inferSelect;
 export type RequestStatus = RequestRow["status"];
@@ -123,6 +126,86 @@ export function findVisibleBook(db: Db, reader: Reader, title: string, isbn13: s
     .from(books)
     .where(and(where, or(...match), eq(books.kindleOnly, false)))
     .get();
+}
+
+// ---------------------------------------------------------------------------
+// Making a request (the API and Barnaby's chat both come through here)
+// ---------------------------------------------------------------------------
+
+export type StartDownload = (
+  row: RequestRow,
+  opts: { via: "auto" | "shelfmark" | "sabnzbd" | "direct"; url?: string; auto: boolean },
+) => string | null;
+
+export interface NewRequestInput {
+  title: string;
+  author?: string | null;
+  isbn13?: string | null;
+  coverUrl?: string | null;
+  publishedYear?: number | null;
+  /** A message to whoever approves it. */
+  note?: string | null;
+}
+
+export type CreateRequestResult =
+  | { kind: "created"; row: RequestRow }
+  | { kind: "duplicate"; row: RequestRow }
+  | { kind: "in_library"; book: { id: string; title: string } }
+  | { kind: "too_many" };
+
+/**
+ * Files a request for `reader`: refuses books they can already open, returns an earlier request
+ * for the same book, guesses the rating on the server (a kid's request above their limit is
+ * declined at once), and starts the download when it's approved at once (an admin's own).
+ */
+export async function createRequest(
+  db: Db,
+  reader: Reader,
+  input: NewRequestInput,
+  deps: { resolveLookup: () => LookupOptions | false; startDownload: StartDownload },
+): Promise<CreateRequestResult> {
+  const isbn13 = toIsbn13(input.isbn13 ?? undefined) ?? null;
+  const author = input.author || null;
+  const owned = findVisibleBook(db, reader, input.title, isbn13, visibleBooksWhere(reader));
+  if (owned) return { kind: "in_library", book: owned };
+  const dup = findDuplicate(db, reader.userId, input.title, isbn13);
+  if (dup) return { kind: "duplicate", row: dup };
+  if (openRequestCount(db, reader.userId) >= MAX_OPEN_REQUESTS) return { kind: "too_many" };
+
+  // The server's own guess; the client can't lower it.
+  const guess = await guessRating({ title: input.title, author, isbn13 }, deps.resolveLookup());
+  const start = initialStatus(reader, guess?.rating ?? null);
+  const now = Date.now();
+  const row = db
+    .insert(bookRequests)
+    .values({
+      requestedBy: reader.userId,
+      title: input.title,
+      author,
+      isbn13,
+      coverUrl: input.coverUrl ?? null,
+      publishedYear: input.publishedYear ?? null,
+      rating: guess?.rating ?? null,
+      ratingReason: guess?.reason ?? null,
+      status: start.status,
+      note: start.note ?? input.note ?? null,
+      decidedBy: start.status === "approved" ? reader.userId : null,
+      decidedAt: start.status === "pending" ? null : now,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning()
+    .get();
+  if (row.status === "approved") deps.startDownload(row, { via: "auto", auto: true });
+  return { kind: "created", row: db.select().from(bookRequests).where(eq(bookRequests.id, row.id)).get()! };
+}
+
+/**
+ * Lets another plugin (Barnaby's chat) file requests through the same rules. The requests plugin
+ * fills in `file` when it registers; app.ts hands the same object to both.
+ */
+export interface RequestDesk {
+  file?: (reader: Reader, input: NewRequestInput) => Promise<CreateRequestResult>;
 }
 
 // ---------------------------------------------------------------------------

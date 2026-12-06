@@ -7,24 +7,20 @@ import { toReader } from "../auth/reader.js";
 import type { Db } from "../db/client.js";
 import { bookRequests, users } from "../db/schema.js";
 import { httpError, requireAdmin, requireReader } from "../auth/plugin.js";
-import { visibleBooksWhere } from "../content/lock.js";
 import type { LookupOptions } from "../metadata/lookup.js";
 import type { FetchLike } from "../metadata/providers/http.js";
-import { toIsbn13 } from "../metadata/isbn.js";
 import { parse } from "./validate.js";
 import {
   approvableWhere,
-  findDuplicate,
-  findVisibleBook,
-  initialStatus,
+  createRequest,
   loadVisibleRequest,
   MAX_OPEN_REQUESTS,
   openRequestCount,
   requestViews,
   setRequest,
-  type RequestRow,
+  type StartDownload,
 } from "./service.js";
-import { guessRating, searchCandidates } from "./search.js";
+import { searchCandidates } from "./search.js";
 
 const REQUEST_STATUSES = ["pending", "approved", "declined", "downloading", "done", "failed"] as const;
 
@@ -75,7 +71,7 @@ export interface RequestRouteOptions {
   /** Online lookup for the server's rating guess; false when online lookup is off. */
   resolveLookup: () => LookupOptions | false;
   /** Starts the download for an approved request when auto-download is on and a downloader is set up. */
-  startDownload: (row: RequestRow, opts: { via: "auto" | "shelfmark" | "sabnzbd" | "direct"; url?: string; auto: boolean }) => string | null;
+  startDownload: StartDownload;
 }
 
 export async function requestRoutes(app: FastifyInstance, opts: RequestRouteOptions) {
@@ -141,51 +137,14 @@ export async function requestRoutes(app: FastifyInstance, opts: RequestRouteOpti
   app.post("/api/requests", async (req, reply) => {
     const reader = requireReader(req);
     const body = parse(CreateBody, req.body);
-    const isbn13 = toIsbn13(body.isbn13 ?? undefined) ?? null;
-    const author = body.author || null;
-
-    const owned = findVisibleBook(db, reader, body.title, isbn13, visibleBooksWhere(reader));
-    if (owned) {
+    const r = await createRequest(db, reader, body, opts);
+    if (r.kind === "in_library") {
       reply.code(409);
-      return { error: "already_in_library", message: "That book is already in the library.", book: owned };
+      return { error: "already_in_library", message: "That book is already in the library.", book: r.book };
     }
-    const dup = findDuplicate(db, reader.userId, body.title, isbn13);
-    if (dup) {
-      reply.code(200);
-      return { request: requestViews(db, reader, [dup])[0], duplicate: true };
-    }
-    if (openRequestCount(db, reader.userId) >= MAX_OPEN_REQUESTS) {
-      throw httpError(429, `You already have ${MAX_OPEN_REQUESTS} open requests. Wait for some to finish first.`);
-    }
-
-    // The server's own guess; the client can't lower it.
-    const guess = await guessRating({ title: body.title, author, isbn13 }, opts.resolveLookup());
-    const start = initialStatus(reader, guess?.rating ?? null);
-    const now = Date.now();
-    const [row] = db
-      .insert(bookRequests)
-      .values({
-        requestedBy: reader.userId,
-        title: body.title,
-        author,
-        isbn13,
-        coverUrl: body.coverUrl ?? null,
-        publishedYear: body.publishedYear ?? null,
-        rating: guess?.rating ?? null,
-        ratingReason: guess?.reason ?? null,
-        status: start.status,
-        note: start.note ?? body.note ?? null,
-        decidedBy: start.status === "approved" ? reader.userId : null,
-        decidedAt: start.status === "pending" ? null : now,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning()
-      .all();
-    if (row!.status === "approved") opts.startDownload(row!, { via: "auto", auto: true });
-    reply.code(201);
-    const fresh = db.select().from(bookRequests).where(eq(bookRequests.id, row!.id)).get()!;
-    return { request: requestViews(db, reader, [fresh])[0], duplicate: false };
+    if (r.kind === "too_many") throw httpError(429, `You already have ${MAX_OPEN_REQUESTS} open requests. Wait for some to finish first.`);
+    reply.code(r.kind === "duplicate" ? 200 : 201);
+    return { request: requestViews(db, reader, [r.row])[0], duplicate: r.kind === "duplicate" };
   });
 
   app.get("/api/requests/:id", async (req) => {

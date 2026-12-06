@@ -11,6 +11,9 @@ import { PROVIDER_KINDS, type ProviderConfig } from "./providers/types.js";
 
 export const AI_SETTINGS_KEY = "ai.settings";
 
+export const CHAT_REQUEST_MODES = ["off", "button", "barnaby"] as const;
+export type ChatRequestMode = (typeof CHAT_REQUEST_MODES)[number];
+
 /** Each feature picks its own provider (or none = feature off). */
 export const AI_FEATURES = ["chat", "kidChat", "bookChat", "moderation", "rating", "metadata", "embeddings"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
@@ -127,6 +130,15 @@ export const AiSettingsInput = z
         minConfidence: z.number().min(0.5).max(1).default(0.8),
       })
       .prefault({}),
+    /** Books Barnaby mentions that aren't in the library: request them from the chat. */
+    chatRequests: z
+      .object({
+        /** off: just names them. button: an "Ask for this book" button. barnaby: the button, and Barnaby files the request when asked to. */
+        mode: z.enum(CHAT_REQUEST_MODES).default("barnaby"),
+        /** Kids too (a parent still says yes before anything downloads; ones above their limit are declined). */
+        kids: z.boolean().default(true),
+      })
+      .prefault({}),
   })
   .superRefine((s, ctx) => {
     const ids = new Set<string>();
@@ -172,6 +184,7 @@ export interface AiSettings {
   moderation: { adults: boolean };
   kidDefaults: { dailyLimit: number };
   ratingHelper: { autoApprove: boolean; trustLooser: boolean; minConfidence: number };
+  chatRequests: { mode: ChatRequestMode; kids: boolean };
 }
 
 export function defaultSettings(): AiSettings {
@@ -193,6 +206,7 @@ export function getAiSettings(db: Db, box: SecretBox): AiSettings {
     ...stored,
     features,
     ratingHelper: { ...defaults.ratingHelper, ...stored.ratingHelper },
+    chatRequests: { ...defaults.chatRequests, ...stored.chatRequests },
     providers: stored.providers.map((p) => ({ ...p, apiKey: p.apiKey ? box.open(p.apiKey) : undefined })),
   };
 }
@@ -222,6 +236,11 @@ export function publicAiSettings(s: AiSettings) {
     ...s,
     providers: s.providers.map(({ apiKey, ...p }) => ({ ...p, hasApiKey: !!apiKey })),
   };
+}
+
+/** What Barnaby may do with missing books in this reader's chat. */
+export function chatRequestMode(s: AiSettings, kid: boolean): ChatRequestMode {
+  return kid && !s.chatRequests.kids ? "off" : s.chatRequests.mode;
 }
 
 export function providerFor(s: AiSettings, feature: AiFeature): ProviderConfig | null {

@@ -60,10 +60,22 @@ export interface EmbeddingStatus {
 }
 
 export interface AiSource {
-  kind: "web" | "book";
+  kind: "web" | "book" | "missing";
   title: string;
   url?: string | null;
   bookId?: string | null;
+  /** missing: a book Barnaby named that isn't in the library. */
+  author?: string | null;
+  /** missing: the request for it, if Barnaby filed one or the reader asked with the button. */
+  request?: AiMissingRequest | null;
+}
+
+export interface AiMissingRequest {
+  id: string;
+  status: "pending" | "approved" | "declined" | "downloading" | "done" | "failed";
+  note: string | null;
+  book: { id: string; title: string } | null;
+  waitingForReview: boolean;
 }
 
 export interface AiMessage {
@@ -138,6 +150,8 @@ export interface AiSettings {
   kidDefaults: { dailyLimit: number };
   /** What happens once the rating helper has looked at a book. */
   ratingHelper?: { autoApprove: boolean; trustLooser: boolean; minConfidence: number };
+  /** Books Barnaby names that aren't in the library: off, a button, or Barnaby files requests himself. */
+  chatRequests?: { mode: "off" | "button" | "barnaby"; kids: boolean };
 }
 
 export interface RatingRunStatus {
@@ -423,6 +437,7 @@ const DEMO_SETTINGS: AiSettings = {
   moderation: { adults: false },
   kidDefaults: { dailyLimit: 30 },
   ratingHelper: { autoApprove: true, trustLooser: false, minConfidence: 0.8 },
+  chatRequests: { mode: "barnaby", kids: true },
 };
 
 async function demoReply(
@@ -458,6 +473,33 @@ async function demoReply(
               },
             ]),
       ],
+    };
+  }
+  // Books that aren't in the library: suggested with a button, or requested when asked.
+  const missingBooks = [
+    { title: "Charlotte's Web", author: "E. B. White" },
+    { title: "Matilda", author: "Roald Dahl" },
+    { title: "The Wild Robot", author: "Peter Brown" },
+  ];
+  if (/\b(request|get them|get these|ask for|download)\b/.test(lower)) {
+    const status = kid ? ("pending" as const) : ("downloading" as const);
+    return {
+      content: kid
+        ? "Done! 🦝 I asked for all three. A grown-up will check them first, and then they'll show up in your library."
+        : "Done. I've requested all three; they're downloading now and will land in the Inbox.",
+      sources: missingBooks.map((b, i) => ({
+        kind: "missing",
+        ...b,
+        request: { id: `demo-chat-${i}`, status, note: null, book: null, waitingForReview: false },
+      })),
+    };
+  }
+  if (/\b(9|nine)[- ]year|not in|classic/.test(lower)) {
+    return {
+      content: kid
+        ? "Ooh, some great ones aren't in our library yet! 📚\n- \"Charlotte's Web\" by E.B. White\n- \"Matilda\" by Roald Dahl\n- \"The Wild Robot\" by Peter Brown\n\nWant me to ask for them?"
+        : "For a 9-year-old, some great choices aren't in your library yet:\n- \"Charlotte's Web\" by E.B. White\n- \"Matilda\" by Roald Dahl\n- \"The Wild Robot\" by Peter Brown\n\nWant me to request them?",
+      sources: missingBooks.map((b) => ({ kind: "missing", ...b, request: null })),
     };
   }
   const page = await libraryApi.books(new URLSearchParams({ limit: "40" }));
