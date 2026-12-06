@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router";
 import "./librarian.css";
 
 /** /admin/librarian/*: the tools Calibre's desktop app used to be needed for. Admin-only (AdminLayout checks). */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import { Card, ErrorNote, timeAgo, useAction, useLoad } from "../admin/ui";
 import { CHECK_LABELS, HEALTH_CHECKS, librarianApi, type FileProblem } from "./api";

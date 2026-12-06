@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import { RATING_LABELS } from "@bookbandit/shared";
 import { BarnabyAvatar, BarnabyEmpty } from "../brand/Barnaby";
 import { adminApi, type ChatMessage, type KidCard, type KidChat, type KidRequest, type KidStats } from "../admin/api";

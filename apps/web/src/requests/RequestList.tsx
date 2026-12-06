@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { RATING_LABELS } from "@bookbandit/shared";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import { requestsApi } from "./api";

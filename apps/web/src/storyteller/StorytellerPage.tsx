@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import type { StorytellerMode, StorytellerTonight } from "@bookbandit/shared";
 import { useSession } from "../app/session";
 import { BarnabyAvatar, BarnabyEmpty } from "../brand/Barnaby";

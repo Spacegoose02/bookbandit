@@ -7,7 +7,7 @@
  * - Both pages accept `?at=` (a fraction for the reader, seconds for the player) to open there.
  */
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { HANDOFF_MIN_GAP, percentToSeconds, secondsToPercent } from "@bookbandit/shared";
 import { formatTime } from "../audio/timeline";
 import { handoffApi, type Handoff } from "./api";

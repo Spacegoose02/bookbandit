@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink } from "react-router";
 import "./discover.css";
 
 /** Small row of links into Discover, Series and Categories (until the lead adds them to the main nav). */

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { CONTENT_RATINGS, type ContentRating } from "@bookbandit/shared";
 import { Cover, ErrorNote, RatingPill, SHORT_RATING, useAction, useLoad } from "../admin/ui";
 import { CHECK_LABELS, HEALTH_CHECKS, librarianApi, type BulkChange, type HealthCheck, type LibBook } from "./api";

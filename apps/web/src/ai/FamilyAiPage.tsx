@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useSession } from "../app/session";
 import { BarnabyEmpty } from "../brand/Barnaby";
 import { aiApi, type AiConversation, type AiMessage, type KidAiRow } from "./api";

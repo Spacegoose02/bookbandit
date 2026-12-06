@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { BookSummary } from "../api/types";
 import { BarnabyAvatar } from "../brand/Barnaby";
 import { Cover } from "../library/BookCard";

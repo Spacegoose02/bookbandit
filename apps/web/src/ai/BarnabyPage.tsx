@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import { isDemo } from "../api/client";
 import { useSession } from "../app/session";
 import { BarnabyEmpty } from "../brand/Barnaby";

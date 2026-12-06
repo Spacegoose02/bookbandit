@@ -3,7 +3,7 @@
  * panel with the club's margin notes and "add a note on this page".
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import type { ReadingLocator } from "@bookbandit/shared";
 import { useSession } from "../app/session";
 import { BarnabyEmpty } from "../brand/Barnaby";
