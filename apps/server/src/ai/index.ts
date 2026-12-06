@@ -8,6 +8,7 @@ import type { Db } from "../db/client.js";
 import { loadOrCreateKey, secretBox, type SecretBox } from "../integrations/secrets.js";
 import type { FetchLike } from "./providers/types.js";
 import type { AiContext } from "./context.js";
+import type { RequestDesk } from "../requests/service.js";
 import { aiAdminJobRoutes, aiAdminRoutes } from "./admin-routes.js";
 import { registerAiJobs } from "./jobs.js";
 import { describeSettingsIssue } from "./settings.js";
@@ -23,6 +24,8 @@ export interface AiOptions {
   secretKey?: Buffer;
   fetchImpl?: FetchLike;
   now?: () => Date;
+  /** Lets Barnaby file book requests (filled in by the requests plugin). */
+  requests?: RequestDesk;
 }
 
 export async function aiPlugin(app: FastifyInstance, opts: AiOptions) {
@@ -32,6 +35,7 @@ export async function aiPlugin(app: FastifyInstance, opts: AiOptions) {
     fetchImpl: opts.fetchImpl ?? ((url, init) => fetch(url, init)),
     booksDir: opts.booksDir,
     now: opts.now ?? (() => new Date()),
+    requests: opts.requests,
   };
   app.setErrorHandler((err: Error & { statusCode?: number }, req, reply) => {
     if (err instanceof ZodError) {

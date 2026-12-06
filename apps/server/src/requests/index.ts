@@ -11,7 +11,7 @@ import { FETCH_JOB, registerDownloadJobs, type FetchPayload } from "../downloads
 import { incomingRel } from "../downloads/incoming.js";
 import { availableDownloaders, getDownloadSettings } from "../downloads/settings.js";
 import { requestRoutes } from "./routes.js";
-import { requestDownloadHooks, setRequest, type RequestRow } from "./service.js";
+import { createRequest, requestDownloadHooks, setRequest, type RequestDesk, type RequestRow } from "./service.js";
 
 export interface RequestsOptions {
   db: Db;
@@ -22,6 +22,8 @@ export interface RequestsOptions {
   resolveLookup: () => LookupOptions | false;
   fetchImpl?: FetchLike;
   pollMs?: { shelfmark: number; sabnzbd: number };
+  /** Filled in with `file`, so Barnaby can make requests under the same rules. */
+  desk?: RequestDesk;
 }
 
 export async function requestsPlugin(app: FastifyInstance, opts: RequestsOptions) {
@@ -57,6 +59,7 @@ export async function requestsPlugin(app: FastifyInstance, opts: RequestsOptions
     return jobId;
   }
 
+  if (opts.desk) opts.desk.file = (reader, input) => createRequest(opts.db, reader, input, { resolveLookup: opts.resolveLookup, startDownload });
   await app.register(requestRoutes, { db: opts.db, fetchImpl, resolveLookup: opts.resolveLookup, startDownload });
   await app.register(downloadRoutes, { db: opts.db, box, booksDir: opts.booksDir, fetchImpl, runner });
 }

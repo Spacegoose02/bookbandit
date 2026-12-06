@@ -14,6 +14,8 @@ kid asks ─▶ pending ─(linked parent or admin approves)─▶ approved ─�
 - **Anyone can request.** Adults' and parents' requests are approved by an admin; an admin's own
   are approved at once. A parent approves only their linked kids' requests and can't approve a
   book whose known rating is above that kid's limit (an admin can, for the library).
+- **From Barnaby.** Barnaby's chat files requests through the same `createRequest` (`service.ts`),
+  handed over by `app.ts` as a `RequestDesk`; see [docs/ai.md](../../../../docs/ai.md#requesting-books-from-the-chat).
 - **Rating guess.** The server looks the book up (Hardcover / Google Books / Open Library, same
   rules as the library's automatic ratings). The client never sends a rating. Unknown rating =
   pending, for a grown-up to judge; the book itself is rated again when it lands in the inbox.

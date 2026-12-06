@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { BarnabyAvatar } from "../brand/Barnaby";
-import { aiApi, type AiMessage, type AiSource, type AiStatus } from "./api";
+import { requestsApi } from "../requests/api";
+import { aiApi, type AiMessage, type AiMissingRequest, type AiSource, type AiStatus } from "./api";
 
 const KID_STARTERS = [
   "Find me a funny book 😂",
@@ -144,6 +145,7 @@ export function BarnabyChat({
             <BarnabyRow key={m.id} note={readOnly ? m.moderation : null}>
               <MessageText text={m.content} sources={m.sources} />
               <SourceList sources={m.sources} kid={kid} />
+              <MissingBooks sources={m.sources} kid={kid} readOnly={!!readOnly} />
             </BarnabyRow>
           ) : (
             <div key={m.id} className="bb-chat-me">
@@ -156,7 +158,7 @@ export function BarnabyChat({
         )}
         {sending && partial && (
           <BarnabyRow>
-            <p className="bb-chat-streaming">{partial}</p>
+            <p className="bb-chat-streaming">{withoutTags(partial)}</p>
           </BarnabyRow>
         )}
         {sending && !partial && (
@@ -328,6 +330,97 @@ function SourceList({ sources, kid }: { sources: AiSource[]; kid: boolean }) {
             </li>
           ))}
         </ol>
+      )}
+    </div>
+  );
+}
+
+/** Barnaby's book tags ([[missing: …]]) while a reply is still streaming in; the server strips them from the saved reply. */
+function withoutTags(text: string) {
+  return text.replace(/\[\[[^\]]*(\]\]?|$)/g, "").replace(/\n{3,}/g, "\n\n");
+}
+
+type MissingStatus = AiMissingRequest["status"];
+
+/** What a request's status looks like on the chip, for kids and grown-ups. */
+function missingLabel(r: AiMissingRequest, kid: boolean): { icon: string; text: string } {
+  const s: MissingStatus = r.status;
+  if (s === "done") return r.book ? { icon: "📖", text: kid ? "It's here!" : "In the library" } : { icon: "📥", text: kid ? "Almost here" : "In the Inbox" };
+  if (s === "pending") return { icon: "⏳", text: kid ? "Asked! A grown-up will check" : "Requested, waiting for approval" };
+  if (s === "approved" || s === "downloading") return { icon: "🚚", text: kid ? "On its way!" : s === "downloading" ? "Downloading" : "Approved" };
+  if (s === "declined") return { icon: "✋", text: kid ? "Not this time" : "Declined" };
+  return { icon: "🔎", text: kid ? "A grown-up is looking for it" : "Download failed" };
+}
+
+/** Books Barnaby named that aren't in the library, with their request or an "Ask for this book" button. */
+function MissingBooks({ sources, kid, readOnly }: { sources: AiSource[]; kid: boolean; readOnly: boolean }) {
+  const missing = sources.filter((s) => s.kind === "missing");
+  const [asked, setAsked] = useState<Record<string, AiMissingRequest | { owned: { id: string; title: string } }>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!missing.length) return null;
+
+  async function ask(b: AiSource) {
+    setBusy(b.title);
+    setError(null);
+    try {
+      const r = await requestsApi.create({ title: b.title, author: b.author ?? undefined, note: kid ? "Barnaby suggested this one." : undefined });
+      setAsked((a) => ({
+        ...a,
+        [b.title]:
+          r.kind === "owned"
+            ? { owned: r.book }
+            : { id: r.request.id, status: r.request.status, note: r.request.note, book: r.request.book, waitingForReview: r.request.waitingForReview },
+      }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="bb-chat-missing">
+      <p className="bb-chat-missing-head">{kid ? "Not in our library yet" : "Not in the library yet"}</p>
+      <ul>
+        {missing.map((b) => {
+          const local = asked[b.title];
+          const owned = local && "owned" in local ? local.owned : null;
+          const req = local && !("owned" in local) ? local : (b.request ?? null);
+          const label = req ? missingLabel(req, kid) : null;
+          return (
+            <li key={b.title}>
+              <span className="bb-chat-missing-title">
+                <b>{b.title}</b>
+                {b.author && <span className="bb-muted"> · {b.author}</span>}
+              </span>
+              {owned ? (
+                <Link className="bb-chip is-book" to={kid ? `/read/${owned.id}` : `/book/${owned.id}`}>
+                  <span aria-hidden>📖</span> {kid ? "We have it!" : "Already in the library"}
+                </Link>
+              ) : req?.book ? (
+                <Link className="bb-chip is-book" to={kid ? `/read/${req.book.id}` : `/book/${req.book.id}`}>
+                  <span aria-hidden>{label!.icon}</span> {label!.text}
+                </Link>
+              ) : label ? (
+                <span className={`bb-chat-missing-status is-${req!.status}`} title={req!.note ?? undefined}>
+                  <span aria-hidden>{label.icon}</span> {label.text}
+                </span>
+              ) : readOnly ? (
+                <span className="bb-muted">Not requested</span>
+              ) : (
+                <button type="button" className="bb-chip is-ask" disabled={busy === b.title} onClick={() => void ask(b)}>
+                  <span aria-hidden>🙋</span> {busy === b.title ? "Asking…" : kid ? "Ask for this book" : "Request this book"}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error && (
+        <p className="bb-chat-error" role="alert">
+          {error}
+        </p>
       )}
     </div>
   );

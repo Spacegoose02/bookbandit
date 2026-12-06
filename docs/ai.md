@@ -164,6 +164,22 @@ Searching the library then also shows **"Barnaby also found, by what they're abo
 matches. Kids get meaning search only when Barnaby is turned on for them, and only over books they may open. The
 index is a cache: delete the rows (or change the model) and it rebuilds.
 
+## Requesting books from the chat
+
+When Barnaby names a book that isn't in the library, he tags it (`[[missing: Title | Author]]`) and the
+chat shows it under his reply with an **Ask for this book** button. When the reader asks him to get
+books ("can you request these?"), he tags them `[[request: Title | Author]]` instead and the server
+files the requests itself (at most 3 per reply). Tags never reach the saved text. Requests go through
+the normal [requests flow](../apps/server/src/requests/README.md): a kid's waits for a linked parent,
+one whose looked-up rating is above the kid's limit is declined at once, a grown-up's waits for an
+admin, an admin's own is approved and downloads when a downloader is set up. The chip under the
+reply shows the request's status (also in the parent log), and links to the book once it's in the
+library and the reader may open it. A tagged book the reader can already open becomes a library link.
+
+Admin setting **Books that aren't in the library** (`chatRequests` in the settings): `barnaby`
+(default: button plus Barnaby files requests), `button` (button only), `off` (he just names them).
+**Kids too** (on by default): off keeps kids' chats to library books only, as before.
+
 ## Find a book (smart requests)
 
 `/barnaby/find`, for grown-ups. Type "something like Pixel Quest for a 10-year-old" or "a cozy mystery with no

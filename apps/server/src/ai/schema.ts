@@ -29,7 +29,10 @@ export const aiConversations = sqliteTable(
   (t) => [index("ai_conversations_user_idx").on(t.userId, t.updatedAt)],
 );
 
-/** Web results and library books cited by an assistant message. Book refs are re-checked against the content lock on read. */
+/**
+ * Web results and library books cited by an assistant message. Book refs are re-checked against the content lock on read.
+ * `missing`: a book Barnaby named that isn't in the library (title + author), with the request Barnaby filed for it, if any.
+ */
 export const aiMessageSources = sqliteTable(
   "ai_message_sources",
   {
@@ -37,10 +40,13 @@ export const aiMessageSources = sqliteTable(
       .notNull()
       .references(() => aiMessages.id, { onDelete: "cascade" }),
     position: integer("position").notNull(),
-    kind: text("kind", { enum: ["web", "book"] }).notNull(),
+    kind: text("kind", { enum: ["web", "book", "missing"] }).notNull(),
     title: text("title").notNull(),
     url: text("url"),
     bookId: text("book_id").references(() => books.id, { onDelete: "cascade" }),
+    author: text("author"),
+    /** The book_requests row Barnaby filed. No foreign key: a withdrawn request just drops the status. */
+    requestId: text("request_id"),
   },
   (t) => [primaryKey({ columns: [t.messageId, t.position] })],
 );

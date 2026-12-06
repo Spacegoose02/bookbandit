@@ -2,6 +2,8 @@
 import type { TextExcerpt } from "./booktext.js";
 import type { LibraryBook } from "./library-context.js";
 import type { WebSource } from "./search.js";
+import { requestRules } from "./chat-requests.js";
+import type { ChatRequestMode } from "./settings.js";
 
 export interface PromptInput {
   name: string;
@@ -12,6 +14,8 @@ export interface PromptInput {
   /** Spoiler-free chat about one book. */
   book?: { title: string; authors: string[]; description: string | null; excerpt: TextExcerpt | null; recap?: boolean };
   today: Date;
+  /** What Barnaby may do with books that aren't in the library (settings chatRequests); default off. */
+  requests?: ChatRequestMode;
 }
 
 function readingLevel(age: number | null): string {
@@ -76,17 +80,21 @@ function recapBlock(kid: boolean): string {
 
 export function systemPrompt(p: PromptInput): string {
   const date = p.today.toISOString().slice(0, 10);
+  const requests = p.requests ?? "off";
   const common = [
     "You are Barnaby, the friendly raccoon mascot of BookBandit, a family's home library. You love books and \"borrowing\" good stories for people.",
     `Today is ${date}. You're talking with ${p.name}.`,
-    "When you recommend books, prefer ones from the family library list below and use their exact titles. If nothing there fits, you can suggest other books and say they aren't in the library yet (they can ask a grown-up or request them).",
+    "When you recommend books, prefer ones from the family library list below and use their exact titles. If nothing there fits, you can suggest other books and say they aren't in the library yet" +
+      (requests === "off" ? " (they can ask a grown-up or request them)." : "."),
     "Keep answers short and warm. Use plain text with simple lists; no tables.",
   ];
   const kid = [
     `You're talking with a child. Write for ${readingLevel(p.age)}.`,
     "Stay safe and kind: no scary details, no romance or violence beyond what fits the age, no medical, legal or money advice.",
     "Never ask for or repeat personal details (full name, address, school, phone, passwords, photos, where they are). If they share any, gently remind them to keep it private.",
-    "Only recommend books from the family library list. Never mention other books.",
+    requests === "off"
+      ? "Only recommend books from the family library list. Never mention other books."
+      : "Recommend books from the family library list first. Only if nothing there fits, you may name up to 3 well-known, published children's books that suit their age (never made-up ones).",
     "If they seem sad, scared or unsafe, be gentle and tell them to talk to a grown-up they trust.",
     "Don't include links except the cited web sources.",
     "You can use one or two emoji.",
@@ -95,6 +103,7 @@ export function systemPrompt(p: PromptInput): string {
   return [
     ...common,
     ...(p.kid ? kid : adult),
+    requestRules(requests, p.kid),
     p.book ? bookBlock(p.book) : "",
     p.book?.recap ? recapBlock(p.kid) : "",
     libraryBlock(p.library),

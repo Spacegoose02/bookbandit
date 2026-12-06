@@ -18,7 +18,8 @@ import { systemPrompt } from "./prompts.js";
 import { makeProvider, type AiProvider, type ChatMessage, type ChatResult } from "./providers/index.js";
 import { webSearch, type WebSource } from "./search.js";
 import { aiConversations, aiMessageSources } from "./schema.js";
-import { getAiSettings, providerFor, type AiFeature } from "./settings.js";
+import { chatRequestMode, getAiSettings, providerFor, type AiFeature } from "./settings.js";
+import { extractBookTags, fileTaggedBooks, missingRequests, requestFor, type MissingRequestView } from "./chat-requests.js";
 import { tracked } from "./usage.js";
 
 export interface ChatInput {
@@ -33,10 +34,14 @@ export interface ChatInput {
 }
 
 export interface SourceView {
-  kind: "web" | "book";
+  kind: "web" | "book" | "missing";
   title: string;
   url?: string | null;
   bookId?: string | null;
+  /** missing: the author Barnaby named. */
+  author?: string | null;
+  /** missing: the request for it (Barnaby's, or one made with the button), if any. */
+  request?: MissingRequestView | null;
 }
 
 export interface MessageView {
@@ -171,7 +176,8 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
   }
 
   const history = recentHistory(db, conversation.id);
-  const system = systemPrompt({ name: reader.displayName, kid, age: access?.age ?? null, library, web, book: bookContext, today: now });
+  const requestMode = chatRequestMode(settings, kid);
+  const system = systemPrompt({ name: reader.displayName, kid, age: access?.age ?? null, library, web, book: bookContext, today: now, requests: requestMode });
   const req = { system, messages: [...history, { role: "user" as const, content: text }], maxTokens: kid ? 500 : 1000 };
   const stream = opts.onDelta && !kid && !moderating ? opts.onDelta : null;
   const result = await call(provider, feature, () => (stream ? provider.chatStream(req, stream) : provider.chat(req)));
@@ -187,11 +193,19 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
     }
   }
 
-  const sources: SourceView[] = replyNote
+  // Books named that aren't in the library: tags out of the text, requests filed if asked for.
+  const tags = extractBookTags(reply);
+  reply = tags.text || reply;
+  const tagged = replyNote ? { books: [], missing: [] } : await fileTaggedBooks(db, reader, tags.books, { mode: requestMode, desk: ctx.requests });
+
+  const mentioned = replyNote ? [] : booksMentioned(reply, library);
+  const sources: (SourceView & { requestId?: string | null })[] = replyNote
     ? []
     : [
         ...web.filter((_, i) => reply.includes(`[${i + 1}]`)).map((w) => ({ kind: "web" as const, title: w.title, url: w.url })),
-        ...booksMentioned(reply, library).map((b) => ({ kind: "book" as const, title: b.title, bookId: b.id })),
+        ...mentioned.map((b) => ({ kind: "book" as const, title: b.title, bookId: b.id })),
+        ...tagged.books.filter((b) => !mentioned.some((m) => m.id === b.id)).map((b) => ({ kind: "book" as const, title: b.title, bookId: b.id })),
+        ...tagged.missing.map((m) => ({ kind: "missing" as const, title: m.title, author: m.author, requestId: m.requestId })),
       ];
 
   const t = now.getTime();
@@ -207,7 +221,24 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
     createdAt: t + 1,
   });
   sources.forEach((s, position) =>
-    db.insert(aiMessageSources).values({ messageId: replyMsg.id, position, kind: s.kind, title: s.title, url: s.url ?? null, bookId: s.bookId ?? null }).run(),
+    db
+      .insert(aiMessageSources)
+      .values({
+        messageId: replyMsg.id,
+        position,
+        kind: s.kind,
+        title: s.title,
+        url: s.url ?? null,
+        bookId: s.bookId ?? null,
+        author: s.author ?? null,
+        requestId: s.requestId ?? null,
+      })
+      .run(),
+  );
+  const missing = sources.filter((s) => s.kind === "missing").map((s) => ({ title: s.title, requestId: s.requestId ?? null }));
+  const requests = missingRequests(db, reader, reader.userId, missing);
+  const replySources: SourceView[] = sources.map(({ requestId, ...s }) =>
+    s.kind === "missing" ? { ...s, request: requestFor(requests, { title: s.title, requestId: requestId ?? null }) } : s,
   );
   db.update(aiConversations)
     .set({ updatedAt: t, ...(replyNote ? { flagged: true } : {}) })
@@ -217,7 +248,7 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
   return {
     conversationId: conversation.id,
     message: view(userMsg, []),
-    reply: view(replyMsg, sources),
+    reply: view(replyMsg, replySources),
     remainingToday: access ? access.remainingToday - 1 : null,
     searchError,
   };
@@ -297,11 +328,17 @@ export function conversationMessages(db: Db, viewer: Reader, conversationId: str
           .map((b) => b.id)
       : [],
   );
+  const ownerId = rows[0]!.userId;
+  const requests = missingRequests(db, viewer, ownerId, srcRows.filter((s) => s.kind === "missing"));
   const bySource = new Map<string, SourceView[]>();
   for (const s of srcRows) {
     if (s.kind === "book" && (!s.bookId || !visible.has(s.bookId))) continue;
     const list = bySource.get(s.messageId) ?? [];
-    list.push({ kind: s.kind, title: s.title, url: s.url, bookId: s.bookId });
+    list.push(
+      s.kind === "missing"
+        ? { kind: s.kind, title: s.title, author: s.author, request: requestFor(requests, s) }
+        : { kind: s.kind, title: s.title, url: s.url, bookId: s.bookId },
+    );
     bySource.set(s.messageId, list);
   }
   return rows.filter((m) => m.role !== "system").map((m) => view(m, bySource.get(m.id) ?? []));

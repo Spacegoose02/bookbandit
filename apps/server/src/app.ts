@@ -28,6 +28,7 @@ import { bookClubPlugin } from "./bookclub/index.js";
 import { familyRoutes } from "./routes/admin-family.js";
 import { jobsPlugin } from "./jobs/index.js";
 import { requestsPlugin, type RequestsOptions } from "./requests/index.js";
+import type { RequestDesk } from "./requests/service.js";
 import { storytellerPlugin } from "./storyteller/index.js";
 import { discoverPlugin, type DiscoverOptions } from "./discover/index.js";
 import { ereaderPlugin, type EreaderOptions } from "./ereader/index.js";
@@ -136,12 +137,15 @@ export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Prom
     fetchImpl: deps.integrations?.fetchImpl,
     ...deps.audio,
   });
+  // Barnaby files book requests through the requests plugin's own rules.
+  const requestDesk: RequestDesk = {};
   await app.register(requestsPlugin, {
     db,
     box,
     booksDir: resolve(config.BOOKS_DIR),
     resolveLookup: () => resolveLookup(db, box, config, deps.requests?.fetchImpl ? { fetch: deps.requests.fetchImpl } : {}),
     ...deps.requests,
+    desk: requestDesk,
   });
   await app.register(discoverPlugin, {
     db,
@@ -160,6 +164,7 @@ export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Prom
     booksDir: config.BOOKS_DIR,
     secretKey: deps.integrations?.secretKey,
     ...deps.ai,
+    requests: requestDesk,
   });
   // Read-aloud and learning (ws/readaloud).
   await app.register(narrationPlugin, { db, configDir: config.CONFIG_DIR, booksDir: config.BOOKS_DIR, secretKey: deps.integrations?.secretKey, ...deps.narration });
