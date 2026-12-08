@@ -34,7 +34,7 @@ beforeEach(async () => {
     .values(people.map((p) => ({ userId: p.id, provider: "tinyauth" as const, subject: `${p.displayName.toLowerCase()}@example.com` })))
     .run();
   const config = loadConfig({
-    TRUSTED_PROXIES: "127.0.0.1",
+    TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email",
     LOG_LEVEL: "error",
     BOOKS_DIR: booksDir,
     CONFIG_DIR: configDir,

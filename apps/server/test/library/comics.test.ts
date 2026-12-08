@@ -54,7 +54,7 @@ beforeEach(async () => {
   await addComic("Broken Rar", "kids", "kids/Broken Rar.cbr", Buffer.from("Rar!not really"), "cbr");
 
   const config = loadConfig({
-    TRUSTED_PROXIES: "127.0.0.1",
+    TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email",
     LOG_LEVEL: "error",
     BOOKS_DIR: booksDir,
     CONFIG_DIR: configDir,

@@ -138,7 +138,7 @@ beforeEach(async () => {
     })
     .run();
 
-  const config = loadConfig({ TRUSTED_PROXIES: "127.0.0.1", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
+  const config = loadConfig({ TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
   app = await buildApp(config, db);
 });
 

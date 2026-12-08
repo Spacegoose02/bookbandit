@@ -122,6 +122,10 @@ export function sendFile(
   reply.header("accept-ranges", "bytes");
   reply.header("cache-control", "private, no-transform");
   reply.header("content-disposition", `${disposition}; filename*=UTF-8''${encodeURIComponent(filename)}`);
+  // Opened straight in a tab, an XML-based book (FB2 is application/x-fictionbook+xml) renders as a
+  // document on this origin, and the web app's CSP only covers HTML pages: scripts in the file
+  // would run as the signed-in reader. A sandbox with no sources keeps it inert text.
+  if (scriptableType(type)) reply.header("content-security-policy", FILE_CSP);
   reply.type(type);
   const r = parseRange(range, size);
   if (r === "invalid") {
@@ -136,6 +140,15 @@ export function sendFile(
   }
   reply.header("content-length", size);
   return reply.send(createReadStream(abs));
+}
+
+/** For files a browser might render as a document: no scripts, no requests, a unique origin. */
+export const FILE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
+
+/** Types a browser renders as a page (HTML, SVG, any XML, plain text). PDFs and media keep their viewers. */
+export function scriptableType(type: string): boolean {
+  const t = type.split(";")[0]!.trim().toLowerCase();
+  return t.startsWith("text/") || t.endsWith("+xml") || t.endsWith("/xml") || t.includes("html");
 }
 
 export function downloadName(title: string, format: BookFormat): string {

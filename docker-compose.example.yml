@@ -9,9 +9,13 @@ services:
       # Owner of files Bookbandit writes (Unraid: 99/100).
       PUID: "1000"
       PGID: "1000"
-      # IP/CIDR of your reverse proxy running Tinyauth. Auth headers from anywhere else are ignored.
+      # Your reverse proxy's IP (or Docker network), for real client addresses and HTTPS detection.
+      # Prefer the proxy container's own IP: with a whole /16, other containers on that network count too.
       TRUSTED_PROXIES: "172.18.0.0/16"
-      AUTH_HEADER_EMAIL: "remote-email"
+      # Optional: forward-auth sign-in (Tinyauth in front of every page). Only set this when the
+      # proxy runs forward auth on every route except /opds, /kosync and /kobo; otherwise anyone can
+      # send this header and sign in as whoever has that email. Single sign-on below doesn't need it.
+      # AUTH_HEADER_EMAIL: "remote-email"
       # Optional: "Sign in with Tinyauth" (single sign-on). Add a client in Tinyauth with the
       # redirect URI https://books.example.com/auth/sso/callback, then fill these in.
       # PUBLIC_URL: "https://books.example.com"
