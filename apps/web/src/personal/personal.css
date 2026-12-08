@@ -549,6 +549,11 @@
 
 /* --- notifications -------------------------------------------------------- */
 
+/* The bell pushes itself right, so the name next to it must not: two auto margins split the space
+   and left the bell floating in the middle of the bar on tablets and phones. */
+.bb-app .bb-topbar .bb-my-bell + .bb-me {
+  margin-left: 0;
+}
 .bb-my-bell {
   position: relative;
   margin-left: auto;

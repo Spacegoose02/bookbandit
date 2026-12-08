@@ -11,7 +11,7 @@
  * New books are never visible to non-admins until approved (books.approved = false).
  */
 import { eq, sql } from "drizzle-orm";
-import type { Db } from "../db/client.js";
+import { optimizeDb, type Db } from "../db/client.js";
 import { bookFiles, books } from "../db/schema.js";
 import { extractMetadata } from "../metadata/extract.js";
 import { autoRating, NON_AUTHOR_DIRS, shouldReplaceRating } from "../metadata/rating.js";
@@ -124,6 +124,8 @@ export async function scanLibrary(opts: ScanOptions): Promise<ScanReport> {
     .all()
     .map((r) => r.id);
 
+  // A scan can add thousands of books: refresh the planner's statistics so shelves stay fast.
+  optimizeDb(db);
   report.finishedAt = Date.now();
   return report;
 }
