@@ -49,7 +49,7 @@ beforeEach(async () => {
     ])
     .run();
 
-  const config = loadConfig({ TRUSTED_PROXIES: "127.0.0.1", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
+  const config = loadConfig({ TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
   app = await buildApp(config, db);
 });
 
@@ -91,9 +91,21 @@ describe("content lock", () => {
 
   it("ignores the auth header from an untrusted address", async () => {
     await app.close();
-    const config = loadConfig({ TRUSTED_PROXIES: "10.0.0.5", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
+    const config = loadConfig({ TRUSTED_PROXIES: "10.0.0.5", AUTH_HEADER_EMAIL: "remote-email", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
     app = await buildApp(config, db);
     const res = await app.inject({ method: "GET", url: "/api/books", headers: { "remote-email": "dad@example.com" } });
     expect(res.statusCode).toBe(401);
+  });
+
+  it("ignores the auth header from a trusted proxy unless AUTH_HEADER_EMAIL is set", async () => {
+    await app.close();
+    // TRUSTED_PROXIES alone (for client IPs and HTTPS) must not turn on forward-auth sign-in:
+    // a proxy without forward auth on every route passes a client's own header straight through.
+    const config = loadConfig({ TRUSTED_PROXIES: "127.0.0.1", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
+    app = await buildApp(config, db);
+    const res = await app.inject({ method: "GET", url: "/api/books", headers: { "remote-email": "dad@example.com" } });
+    expect(res.statusCode).toBe(401);
+    const status = await app.inject({ method: "GET", url: "/api/auth/status", headers: { "remote-email": "dad@example.com" } });
+    expect(status.json()).toMatchObject({ signedIn: false, unlinkedEmail: null });
   });
 });

@@ -7,8 +7,8 @@
  * 2. Device token (`Authorization: Bearer bbd_…`, or the `bb_device` cookie in a tablet's browser)
  *    from QR pairing. A device locked to a person
  *    signs that person in; a shared family device only gets `req.device` (profile picker).
- * 3. Tinyauth (forward auth on the reverse proxy) email header, trusted only when the TCP peer
- *    is one of TRUSTED_PROXIES.
+ * 3. Tinyauth (forward auth on the reverse proxy) email header, only when AUTH_HEADER_EMAIL is
+ *    set and the TCP peer is one of TRUSTED_PROXIES.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
@@ -133,6 +133,8 @@ export function deviceFromToken(token: string, db: Db, idleMs?: number): DeviceC
 }
 
 function fromProxyHeader(req: FastifyRequest, opts: AuthOptions): Reader | null {
+  // Forward-auth sign-in is opt-in (AUTH_HEADER_EMAIL); with it unset the header means nothing.
+  if (!opts.emailHeader) return null;
   const peer = req.socket.remoteAddress ?? "";
   if (!ipMatches(peer, opts.trustedProxies)) return null;
 

@@ -10,10 +10,15 @@ const Env = z.object({
   /** The library root (Docker volume /books). */
   BOOKS_DIR: z.string().default("./data/books"),
   /**
-   * Header Tinyauth (via the reverse proxy) sets with the signed-in email.
-   * Only trusted when the request comes from TRUSTED_PROXIES.
+   * Forward-auth sign-in (Tinyauth in front of the app): the header the proxy sets with the
+   * signed-in email, e.g. "remote-email". Empty (the default) turns forward-auth sign-in off.
+   *
+   * Only set this when the proxy runs forward auth on every route except /opds, /kosync and /kobo
+   * (or strips the header): anyone who can send a request through the proxy without forward auth
+   * can put any email in this header. Trusted only when the request comes from TRUSTED_PROXIES.
+   * Single sign-on (SSO_*) does not need it.
    */
-  AUTH_HEADER_EMAIL: z.string().default("remote-email"),
+  AUTH_HEADER_EMAIL: z.string().trim().default(""),
   /** Comma-separated IPs/CIDRs of the reverse proxy. Empty = never trust auth headers. */
   TRUSTED_PROXIES: z.string().default(""),
   /**

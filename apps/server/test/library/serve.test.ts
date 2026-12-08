@@ -57,7 +57,7 @@ beforeEach(async () => {
   await addBook("Inbox", "kids", false, "Inbox.pdf", pdf);
 
   const config = loadConfig({
-    TRUSTED_PROXIES: "127.0.0.1",
+    TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email",
     LOG_LEVEL: "error",
     BOOKS_DIR: booksDir,
     CONFIG_DIR: configDir,
@@ -108,6 +108,22 @@ describe("cover and file serving", () => {
     expect(res.headers["accept-ranges"]).toBe("bytes");
     expect(res.headers["content-length"]).toBe("1009");
     expect(res.headers["content-disposition"]).toContain("Picture.pdf");
+  });
+
+  it("sandboxes files a browser would render as a page (FB2 is XML)", async () => {
+    const fb2 = Buffer.from(
+      '<?xml version="1.0"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><html:script xmlns:html="http://www.w3.org/1999/xhtml">alert(1)</html:script></FictionBook>',
+    );
+    await writeFile(join(booksDir, "Tale.fb2"), fb2);
+    const [b] = db.insert(books).values({ title: "Tale", sortTitle: "tale", rating: "kids", approved: true }).returning().all();
+    const [f] = db.insert(bookFiles).values({ bookId: b!.id, relPath: "Tale.fb2", format: "fb2", sizeBytes: fb2.length }).returning().all();
+    const res = await get("emma", `/api/books/${b!.id}/files/${f!.id}`);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/x-fictionbook+xml");
+    expect(res.headers["content-security-policy"]).toMatch(/default-src 'none'.*sandbox/);
+    // PDFs keep the browser's own viewer.
+    const pdf = await get("emma", `/api/books/${ids.Picture!.book}/files/${ids.Picture!.file}`);
+    expect(pdf.headers["content-security-policy"]).toBeUndefined();
   });
 
   it("supports Range requests", async () => {

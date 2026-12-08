@@ -23,8 +23,8 @@ One container serves the API and the web app on port 8080. Calibre's `ebook-conv
 | --- | --- | --- |
 | `PUID` / `PGID` | `1000` / `1000` | Owner of files the app writes. Unraid: `99` / `100`. |
 | `UMASK` | `022` | Use `002` so the group can write too. |
-| `TRUSTED_PROXIES` | empty | IPs/CIDRs of your reverse proxy. Auth headers from anywhere else are ignored. |
-| `AUTH_HEADER_EMAIL` | `remote-email` | Header the proxy (Tinyauth) sets with the signed-in email. |
+| `TRUSTED_PROXIES` | empty | IPs/CIDRs of your reverse proxy (client addresses, HTTPS detection, and the forward-auth header below). Prefer the proxy's own IP over a whole Docker network. |
+| `AUTH_HEADER_EMAIL` | empty (off) | Forward-auth sign-in: the header the proxy (Tinyauth) sets with the signed-in email, usually `remote-email`. Set it **only** when the proxy runs forward auth on every route except `/opds`, `/kosync` and `/kobo`: anyone who reaches the app through the proxy without forward auth can send this header and sign in as any linked email. Single sign-on doesn't need it. |
 | `GOOGLE_SIGN_IN_URL` | empty | Your Tinyauth login page. When set, the sign-in screen shows a "Sign in with Google" button. Username/password sign-in works without it. |
 | `PUBLIC_URL` | empty | Bookbandit's address as people reach it, e.g. `https://books.example.com`. Used for the single sign-on callback; empty uses the address in the browser. |
 | `SSO_ISSUER` | empty | Single sign-on (usually set in Admin → Connections instead): your Tinyauth (or other OpenID Connect) address, e.g. `https://auth.example.com`. See [Single sign-on](#single-sign-on-with-tinyauth). |
@@ -89,7 +89,8 @@ as long as another way to sign in is left. Kids can't change their own sign-ins.
 
 Single sign-on talks to Tinyauth directly, so it works without forward auth and `TRUSTED_PROXIES`.
 The older forward-auth setup (`TRUSTED_PROXIES` + `AUTH_HEADER_EMAIL`) still works too, and both use
-the same sign-in emails.
+the same sign-in emails. Leave `AUTH_HEADER_EMAIL` empty when you use single sign-on without forward
+auth on every page.
 
 ## Backups
 

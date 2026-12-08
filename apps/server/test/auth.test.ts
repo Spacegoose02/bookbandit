@@ -42,7 +42,7 @@ beforeEach(async () => {
     .run();
   ids = { home: home!.id, dad: dad.id, mom: mom.id, aunt: aunt.id, emma: emma.id, admin: admin.id };
 
-  const config = loadConfig({ TRUSTED_PROXIES: "127.0.0.1", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
+  const config = loadConfig({ TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email", LOG_LEVEL: "error" } as NodeJS.ProcessEnv);
   app = await buildApp(config, db);
 });
 
@@ -310,7 +310,7 @@ describe("sign-in status for the web app", () => {
   it("explains a Google account nobody has linked yet, and shows the Google button when configured", async () => {
     await app.close();
     app = await buildApp(
-      loadConfig({ TRUSTED_PROXIES: "127.0.0.1", GOOGLE_SIGN_IN_URL: "https://auth.example.com/login", LOG_LEVEL: "error" } as NodeJS.ProcessEnv),
+      loadConfig({ TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email", GOOGLE_SIGN_IN_URL: "https://auth.example.com/login", LOG_LEVEL: "error" } as NodeJS.ProcessEnv),
       db,
     );
     const res = await call({ method: "GET", url: "/api/auth/status", headers: as("stranger@example.com") });
