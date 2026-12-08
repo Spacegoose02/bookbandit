@@ -17,6 +17,9 @@ beforeAll(async () => {
   writeFileSync(join(webDir, "index.html"), "<!doctype html><title>Bookbandit</title>");
   writeFileSync(join(webDir, "assets", "index-abc123.js"), "console.log('hi')");
   writeFileSync(join(webDir, "favicon.svg"), "<svg/>");
+  writeFileSync(join(webDir, "assets", "big-abc123.js"), "plain");
+  writeFileSync(join(webDir, "assets", "big-abc123.js.br"), "brotli bytes");
+  writeFileSync(join(webDir, "assets", "big-abc123.js.gz"), "gzip bytes");
   const { db, close: c } = openDb(":memory:");
   close = c;
   app = await buildApp(loadConfig({ WEB_DIR: webDir, LOG_LEVEL: "error" } as NodeJS.ProcessEnv), db);
@@ -42,8 +45,35 @@ describe("web app serving", () => {
     expect(res.headers["cache-control"]).toContain("immutable");
   });
 
+  it("sends the precompressed copy the browser accepts, keeping the long cache", async () => {
+    const br = await app.inject({ url: "/assets/big-abc123.js", headers: { "accept-encoding": "gzip, deflate, br" } });
+    expect(br.statusCode).toBe(200);
+    expect(br.headers["content-encoding"]).toBe("br");
+    expect(br.headers["content-type"]).toContain("javascript");
+    expect(br.headers["cache-control"]).toContain("immutable");
+    expect(br.headers["vary"]).toContain("accept-encoding");
+    expect(br.body).toBe("brotli bytes");
+
+    const gz = await app.inject({ url: "/assets/big-abc123.js", headers: { "accept-encoding": "gzip" } });
+    expect(gz.headers["content-encoding"]).toBe("gzip");
+
+    const plain = await app.inject({ url: "/assets/big-abc123.js" });
+    expect(plain.headers["content-encoding"]).toBeUndefined();
+    expect(plain.body).toBe("plain");
+  });
+
+  it("serves files without a compressed copy as they are, even when the browser asks for br", async () => {
+    const js = await app.inject({ url: "/assets/index-abc123.js", headers: { "accept-encoding": "br, gzip" } });
+    expect(js.statusCode).toBe(200);
+    expect(js.headers["content-encoding"]).toBeUndefined();
+    expect(js.body).toBe("console.log('hi')");
+    const page = await app.inject({ url: "/", headers: { "accept-encoding": "br, gzip" } });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain("Bookbandit");
+  });
+
   it("falls back to index.html for client-side routes", async () => {
-    const res = await app.inject({ url: "/books/123?tab=read" });
+    const res = await app.inject({ url: "/books/123?tab=read", headers: { "accept-encoding": "br, gzip" } });
     expect(res.statusCode).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-cache");
     expect(res.body).toContain("Bookbandit");

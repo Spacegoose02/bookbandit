@@ -23,7 +23,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 COPY . .
 RUN pnpm --filter @bookbandit/shared build \
  && pnpm --filter @bookbandit/server build \
- && pnpm --filter @bookbandit/web build
+ && pnpm --filter @bookbandit/web build \
+ && node apps/web/scripts/precompress.mjs apps/web/dist
 
 # ---------------------------------------------------------------------------------------------
 # 2. Production node_modules for the target CPU (better-sqlite3 is a native module).

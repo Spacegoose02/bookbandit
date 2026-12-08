@@ -2,7 +2,8 @@
  * Serves the built web app (apps/web/dist) from the API server, so the Docker image is one
  * process on one port. Owned by the Docker workstream.
  *
- * - Real files (JS, CSS, images) are served as-is; hashed files under /assets/ are cached forever.
+ * - Real files (JS, CSS, images) are served as-is, or as their precompressed .br/.gz copy when the
+ *   build has one; hashed files under /assets/ are cached forever.
  * - Any other GET that is not /api/** and looks like a page gets index.html (client-side routing).
  * - /api/** never falls back to index.html, so unknown API routes stay JSON 404s.
  */
@@ -36,6 +37,8 @@ export async function staticRoutes(app: FastifyInstance, opts: StaticOptions) {
     // We set cache-control ourselves in setHeaders (send would add "public, max-age=0").
     cacheControl: false,
     index: ["index.html"],
+    // Send dist/**/*.br or .gz when the build has them (the Docker image does: web/scripts/precompress.mjs).
+    preCompressed: true,
     setHeaders(res, path) {
       if (path.startsWith(assetsDir)) {
         res.header("cache-control", "public, max-age=31536000, immutable");

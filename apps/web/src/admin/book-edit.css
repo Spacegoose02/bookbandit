@@ -250,9 +250,24 @@
   transform: none;
 }
 @media (hover: none) {
+  /* Touch screens can't hover, so the button is always there: keep it small and in the top right
+     corner, clear of the title, the author and the progress bar printed on the cover. */
   .bb-card-edit {
-    opacity: 0.9;
+    top: 6px;
+    left: auto;
+    right: 6px;
+    width: 30px;
+    height: 30px;
+    background: color-mix(in srgb, var(--bb-surface) 82%, transparent);
+    color: var(--bb-text);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+    backdrop-filter: blur(6px);
+    opacity: 1;
     transform: none;
+  }
+  .bb-card-edit svg {
+    width: 14px;
+    height: 14px;
   }
 }
 .bb-card-select {

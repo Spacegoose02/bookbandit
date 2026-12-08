@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router";
 import { isDemo } from "../api/client";
 import { PhoneTabBar } from "./PhoneTabBar";
@@ -75,7 +76,9 @@ export function Layout() {
       {isDemo && <div className="bb-demo-banner">Demo mode: sample books, nothing is saved to a server.</div>}
       <OfflineBanner />
       <main>
-        <Outlet />
+        <Suspense fallback={<div className="bb-page-loading" aria-busy="true" />}>
+          <Outlet />
+        </Suspense>
       </main>
       <PhoneTabBar me={me} />
     </div>
