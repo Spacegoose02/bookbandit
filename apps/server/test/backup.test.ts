@@ -40,7 +40,7 @@ function seed() {
 describe("backups", () => {
   it("backs up through the admin API, lists, downloads, and refuses kids", async () => {
     const { db, close } = seed();
-    const app = await buildApp(loadConfig({ TRUSTED_PROXIES: "127.0.0.1", LOG_LEVEL: "error", CONFIG_DIR: configDir } as NodeJS.ProcessEnv), db, {
+    const app = await buildApp(loadConfig({ TRUSTED_PROXIES: "127.0.0.1", AUTH_HEADER_EMAIL: "remote-email", LOG_LEVEL: "error", CONFIG_DIR: configDir } as NodeJS.ProcessEnv), db, {
       integrations: { secretKey: Buffer.alloc(32, 1) },
     });
     try {
