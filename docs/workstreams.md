@@ -299,6 +299,8 @@ These need real hardware, so they stay on the roadmap until someone tries them:
   admin screens, Docker first-run page) adds screenshots to `docs/screenshots/`
   (`YYYY-MM-DD-<area>-<what>.png`) and embeds them in the PR description. Capture with Playwright at
   a desktop width and a tablet width (for example 1280×800 and 800×1280).
+- **User guide.** If the change alters a screen or feature people use, update the matching page in
+  [guide/](guide/README.md) (and its screenshot, if the old one is now misleading).
 - **Roadmap.** Tick the matching item in [ROADMAP.md](ROADMAP.md) when it's done. Edit only your
   own items and keep the blank line between items.
 - **Change log.** Add a bullet at the top of `docs/changes/<workstream>.md` (create it if your

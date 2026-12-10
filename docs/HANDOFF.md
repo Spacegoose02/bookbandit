@@ -18,11 +18,15 @@ piece of work. You don't need access to any outside chat or document.
 
 ## Current state
 
-Phase 1 is in progress. `main` has the foundation: monorepo, data model, content lock, Tinyauth
-header auth, and a placeholder web page. Six workstreams are running in parallel (see
-[workstreams.md](workstreams.md)); progress is tracked in [ROADMAP.md](ROADMAP.md).
+Released as **v0.9.0** (2026-12-08). Phases 1 to 5, Family standouts and Personal library on the
+[roadmap](ROADMAP.md) are built and merged; the family uses it day to day. Still open:
 
-Nothing is usable against a real library yet.
+- The two `ws/migrate` items (Move in from Calibre, Calibre-Web, Kavita, Goodreads/StoryGraph and
+  Google Play Books) are built and at **Admin → Move in**, but not yet ticked on the roadmap.
+- Android tablet app, Windows app and Storyteller screen pinning are built and waiting on the owner
+  checks on real devices (see the end of the roadmap).
+
+People-facing docs: [README](../README.md) and the [user guide](guide/README.md).
 
 ## How to run
 
@@ -105,33 +109,17 @@ It tags main's latest commit once CI is green and starts the Docker, desktop and
 
 ## Recent changes
 
-Each workstream keeps its own change log in [changes/](changes/README.md), newest first, so
-parallel PRs don't fight over one table: [lead](changes/lead.md), [auth](changes/auth.md),
-[web](changes/web.md), [library](changes/library.md), [sync](changes/sync.md),
-[integrations](changes/integrations.md), [docker](changes/docker.md), plus a file per wave 2
-workstream once it lands. Add your entry there, not here.
-| Date | Change | PR |
-| --- | --- | --- |
-| 2026-11-14 | Admin and family UI: `/admin` (overview + scan, inbox with bulk approve, rating, metadata edit, merge, reject; needs-a-rating queue; people, kids and paired devices; Audiobookshelf, SMTP and metadata-lookup settings) and `/family` (per-kid reading, requests and read-only Barnaby chats). New APIs in `routes/admin-library.ts`, `admin-settings.ts`, `admin-family.ts`; see [admin-api.md](admin-api.md). Metadata API keys can now be set in the browser and apply without a restart | ws/admin PR |
-| 2026-11-14 | Sign-in screens: first-run admin setup, username/password, Google button (`GOOGLE_SIGN_IN_URL`), tablet pairing by code, "Who's reading?" with kid PIN and picture pads, Settings → your name and kids' names, Switch reader / Sign out. Tablet browsers keep the device token in a `bb_device` cookie | this PR |
-| 2026-11-14 | PDF reader on pdf.js: page-by-page view, page progress sync, page bookmarks; demo PDF | lead |
-| 2026-11-14 | Wave 2 workstreams planned (admin, listening/storyteller, AI, requests/downloads, discover, Android, e-reader sync) | lead |
-| 2026-11-14 | Library: scan `/books` (hashes, moves, duplicates), EPUB/PDF/CBZ metadata, Hardcover/Google Books/Open Library lookup, automatic ratings (folders, Google mature flag, ComicInfo, genres), admin inbox, cover and file serving with Range and DRM refusal, scan at startup (see `apps/server/src/library/README.md`) | #7 |
-| 2026-11-14 | Web app: shelves, library filters, book page, foliate reader with progress sync and bookmarks (against the sync API), 9 themes, kid mode, Barnaby branding, demo mode. Endpoints it calls: [apps/web/API_CONTRACT.md](../apps/web/API_CONTRACT.md); details and web roadmap: [handoff/web.md](handoff/web.md) | #6 |
-| 2026-11-14 | Catalog API: book filters/search/sort/total, richer book details, authors, home shelves ([catalog-api.md](catalog-api.md)) | lead |
-| 2026-11-14 | Audiobookshelf playback/progress API and Send to Kindle API (see `apps/server/src/integrations/README.md`) | ws/integrations PR |
-| 2026-11-14 | Reading sync API: progress (newest wins, offline batch), bookmarks/highlights/stickers with `updated_at` sync cursor (migration 0001), Continue reading, Finished and kid shelves; see [sync-api.md](sync-api.md) | this PR |
-| 2026-11-13 | Roadmap, handoff and screenshot rules added | this PR |
-| 2026-11-13 | Foundation: monorepo, data model, content lock, Tinyauth auth, CI | first commit |
+Each workstream keeps its own change log in [changes/](changes/README.md), newest first, and
+releases are listed on [GitHub Releases](https://github.com/spacegoose02/bookbandit/releases).
+Add your entry there, not here.
 
 ## Next up
 
-1. Wave 3 in parallel (see [workstreams.md](workstreams.md#wave-3)): own the audio, move in from
-   Calibre/Calibre-Web/Kavita, librarian tools, Barnaby AI round 2, read-aloud and learning, kids'
-   goals and rewards, ops (backups, end-to-end tests, hardening, v0.2.0). Next migration number is
-   0008; see [Migrations in wave 3](workstreams.md#migrations-in-wave-3).
-2. Lead: reader hooks for read-aloud and kids, integration passes as wave 3 lands.
-3. Owner: real-device checks (Fire/Android tablet, Windows PC, Kobo, KOReader).
+1. Owner: real-device checks (Fire/Android tablet, Windows PC, Kobo, KOReader, offline web app on
+   phones), then tick the Phase 2 items they unblock.
+2. `ws/migrate`: confirm Move in against a real Calibre/Calibre-Web/Kavita library and tick its items.
+3. Keep [the user guide](guide/README.md) current: a PR that changes a screen people use updates the
+   matching guide page and, where it helps, its screenshot.
 
 ## Decisions so far
 
