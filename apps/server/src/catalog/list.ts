@@ -69,6 +69,17 @@ export function likePattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
+/** SQL: every word of `text` is in the title, an author's name or a series name, in any order. */
+export function matchesWords(text: string): SQL | undefined {
+  const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 12);
+  return and(
+    ...words.map((w) => {
+      const p = likePattern(w);
+      return sql`(${books.title} like ${p} escape '\\' or exists (select 1 from ${bookAuthors} join ${authors} on ${authors.id} = ${bookAuthors.authorId} where ${bookAuthors.bookId} = "books"."id" and ${authors.name} like ${p} escape '\\') or exists (select 1 from ${bookSeries} join ${series} on ${series.id} = ${bookSeries.seriesId} where ${bookSeries.bookId} = "books"."id" and ${series.name} like ${p} escape '\\'))`;
+    }),
+  );
+}
+
 export function parseRatings(value: string | undefined): ContentRating[] | undefined {
   if (!value) return undefined;
   const wanted = value.split(",").map((s) => s.trim());
@@ -141,15 +152,7 @@ export function shelfWhere(db: Db, reader: Reader, shelf: string): SQL | undefin
 export function listBooks(db: Db, reader: Reader, opts: ListOptions): { items: BookSummary[]; total: number } {
   const filters: (SQL | undefined)[] = [visibleBooksWhere(reader)];
 
-  if (opts.q?.trim()) {
-    const pattern = likePattern(opts.q.trim());
-    filters.push(
-      or(
-        sql`${books.title} like ${pattern} escape '\\'`,
-        sql`exists (select 1 from ${bookAuthors} join ${authors} on ${authors.id} = ${bookAuthors.authorId} where ${bookAuthors.bookId} = ${books.id} and ${authors.name} like ${pattern} escape '\\')`,
-      ),
-    );
-  }
+  if (opts.q?.trim()) filters.push(matchesWords(opts.q));
   if (opts.authorId) {
     filters.push(
       inArray(

@@ -260,6 +260,25 @@ export const bookFiles = sqliteTable(
   ],
 );
 
+/**
+ * Files a scan found gone, and the book each belonged to. If the same bytes come back (a drive that
+ * wasn't mounted, a restored folder), the scan gives them back to that book with their old id.
+ */
+export const removedFiles = sqliteTable(
+  "removed_files",
+  {
+    /** The book_files id it had. */
+    id: text("id").primaryKey(),
+    bookId: text("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    relPath: text("rel_path").notNull(),
+    sha256: text("sha256").notNull(),
+    removedAt: ms("removed_at").notNull(),
+  },
+  (t) => [index("removed_files_hash_idx").on(t.sha256), index("removed_files_book_idx").on(t.bookId)],
+);
+
 export const tags = sqliteTable(
   "tags",
   {
@@ -368,6 +387,8 @@ export const readingProgress = sqliteTable(
     locator: text("locator", { mode: "json" }).notNull(),
     percent: real("percent").notNull().default(0),
     finished: integer("finished", { mode: "boolean" }).notNull().default(false),
+    /** When they first finished it (their device's clock). Kept when they open or read it again. */
+    finishedAt: ms("finished_at"),
     deviceName: text("device_name"),
     clientUpdatedAt: ms("client_updated_at").notNull(),
     serverUpdatedAt: ms("server_updated_at").notNull(),

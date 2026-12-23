@@ -111,6 +111,16 @@ function markOffline(res: Response): Response {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
+/**
+ * True when the answer came from a reverse proxy because BookBandit itself is down (restarting,
+ * updating, stopped). The app's own 404s are JSON; Traefik answers a plain-text 404 for a stopped
+ * container, which must not look like "this book is locked".
+ */
+export function serverDown(res: Response): boolean {
+  if ((res.status >= 502 && res.status <= 504) || (res.status >= 520 && res.status <= 530)) return true;
+  return res.status === 404 && !/json/i.test(res.headers.get("content-type") ?? "");
+}
+
 export class OfflineWorker {
   /** undefined until read from the meta cache; null = nobody known, so nothing is cached or served. */
   private user: string | null | undefined;
@@ -161,13 +171,16 @@ export class OfflineWorker {
   }
 
   private async navigate(req: Request): Promise<Response> {
+    const shell = async () => (await this.d.caches.open(this.d.shellCache)).match("/");
+    let res: Response;
     try {
-      return await this.d.fetch(req);
+      res = await this.d.fetch(req);
     } catch (e) {
-      const shell = await (await this.d.caches.open(this.d.shellCache)).match("/");
-      if (shell) return shell;
+      const hit = await shell();
+      if (hit) return hit;
       throw e;
     }
+    return (serverDown(res) && (await shell())) || res;
   }
 
   private async static(req: Request): Promise<Response> {
@@ -182,14 +195,18 @@ export class OfflineWorker {
   }
 
   private async me(req: Request): Promise<Response> {
+    const remembered = async () => {
+      const user = await this.currentUser();
+      const hit = user ? await (await this.d.caches.open(apiCacheName(user))).match(req, LOOSE) : undefined;
+      return hit && markOffline(hit);
+    };
     let res: Response;
     try {
       res = await this.d.fetch(req);
     } catch {
-      const user = await this.currentUser();
-      const hit = user ? await (await this.d.caches.open(apiCacheName(user))).match(req, LOOSE) : undefined;
-      return hit ? markOffline(hit) : offlineResponse();
+      return (await remembered()) ?? offlineResponse();
     }
+    if (serverDown(res)) return (await remembered()) ?? res;
     if (res.ok) {
       try {
         const body = (await res.clone().json()) as { id?: unknown };
@@ -216,16 +233,20 @@ export class OfflineWorker {
 
   private async api(req: Request, url: URL): Promise<Response> {
     const user = await this.currentUser();
+    const remembered = async () => {
+      if (!user) return undefined;
+      const hit =
+        (await (await this.d.caches.open(apiCacheName(user))).match(req, LOOSE)) ??
+        (await (await this.d.caches.open(booksCacheName(user))).match(url.pathname + url.search, LOOSE));
+      return hit && markOffline(hit);
+    };
     let res: Response;
     try {
       res = await this.d.fetch(req);
     } catch {
-      if (!user) return offlineResponse();
-      const hit =
-        (await (await this.d.caches.open(apiCacheName(user))).match(req, LOOSE)) ??
-        (await (await this.d.caches.open(booksCacheName(user))).match(url.pathname + url.search, LOOSE));
-      return hit ? markOffline(hit) : offlineResponse();
+      return (await remembered()) ?? offlineResponse();
     }
+    if (serverDown(res)) return (await remembered()) ?? res;
     if (!user) return res;
     if (res.ok) {
       const cache = await this.d.caches.open(apiCacheName(user));

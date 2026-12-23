@@ -15,6 +15,7 @@ import { BookPage } from "./library/BookPage";
 import { BrowsePage } from "./library/BrowsePage";
 import { HomePage } from "./library/HomePage";
 import { flushAllPending } from "./reader/progressSync";
+import { sendStoredTime } from "./reader/offlineTime";
 import { StorytellerGate } from "./storyteller/StorytellerGate";
 
 // Pages most people never open (admin, settings, Barnaby, the readers...) load on first visit, so
@@ -59,10 +60,13 @@ const SavedPage = lazyPage(() => import("./offline/SavedPage"), "SavedPage");
 export function App() {
   const { me } = useSession();
 
-  // Send any reading positions saved while offline, now and whenever the network returns.
+  // Send any reading positions and reading time saved while offline, now and whenever the network returns.
   useEffect(() => {
     if (!me) return;
-    const flush = () => void flushAllPending(api, localStorage);
+    const flush = () => {
+      void flushAllPending(api, localStorage);
+      void sendStoredTime(api, localStorage, me.id);
+    };
     flush();
     window.addEventListener("online", flush);
     return () => window.removeEventListener("online", flush);

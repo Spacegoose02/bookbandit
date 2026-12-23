@@ -2,7 +2,7 @@
  * Goals, badges, stickers and bedtime. Everything is decided from what the server already
  * knows (capped reading-time heartbeats and finished-book progress), never from a client's claim.
  */
-import { and, desc, eq, gte, isNull, inArray, sum } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, isNull, inArray, sum } from "drizzle-orm";
 import {
   addDays,
   BADGES,
@@ -137,7 +137,7 @@ export function evaluate(db: Db, userId: string, now = Date.now()) {
   const finished = db
     .select({ bookId: readingProgress.bookId, at: readingProgress.serverUpdatedAt })
     .from(readingProgress)
-    .where(and(eq(readingProgress.userId, userId), eq(readingProgress.finished, true)))
+    .where(and(eq(readingProgress.userId, userId), isNotNull(readingProgress.finishedAt)))
     .all();
   for (const f of finished) give(db, userId, sticker("book", f.bookId, Math.min(f.at, now), f.bookId));
   const n = finished.length;

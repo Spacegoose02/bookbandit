@@ -5,24 +5,32 @@
  * active. The server caps each heartbeat by the wall-clock time since the previous one
  * (plus a little slack), so a stuck or tampered client can't inflate the total.
  *
+ * Time read offline is uploaded later as separate beats with `at` (when that stretch ended). It
+ * counts on the day it was read, once per session id, never on top of time already counted for
+ * the same minutes, and not when it was the kid's bedtime.
+ *
  * Stats are visible to the person themselves, a linked parent, or an admin in the same
  * household. Per-book rows go through the content lock as both the subject and the viewer.
  */
 import type { FastifyInstance } from "fastify";
-import { and, desc, eq, gte, sql, sum } from "drizzle-orm";
+import { and, desc, eq, gt, gte, lt, sql, sum } from "drizzle-orm";
 import { z } from "zod";
+import { bedtimeStatus } from "@bookbandit/shared";
 import type { Db } from "../db/client.js";
 import { books, readingSessions, users } from "../db/schema.js";
 import { httpError, requireReader } from "../auth/plugin.js";
 import { isFamilyParentOf } from "../auth/permissions.js";
 import type { Reader } from "../auth/reader.js";
 import { ContentLockedError, visibleBooksWhere } from "../content/lock.js";
-import { loadVisibleBook, parseOr400 } from "./progress.js";
+import { getBedtime } from "../rewards/service.js";
+import { ClientTime, loadVisibleBook, parseOr400 } from "./progress.js";
 
 /** Longest single heartbeat we accept, in seconds. */
 export const MAX_BEAT_SECONDS = 300;
 /** Slack for clock jitter and slow networks when capping by wall time. */
 const SLACK_SECONDS = 5;
+/** Offline time older than this no longer counts. */
+const OFFLINE_MAX_AGE_MS = 30 * 86_400_000;
 
 const Heartbeat = z.object({
   sessionId: z.string().uuid(),
@@ -30,6 +38,8 @@ const Heartbeat = z.object({
   seconds: z.number().int().min(1).max(MAX_BEAT_SECONDS),
   kind: z.enum(["read", "listen"]).default("read"),
   deviceName: z.string().trim().min(1).max(80).optional(),
+  /** Read offline and sent later: when this stretch ended, by the device clock. */
+  at: ClientTime.optional(),
 });
 
 const StatsQuery = z.object({
@@ -55,6 +65,8 @@ export async function readingTimeRoutes(app: FastifyInstance, opts: { db: Db; no
       if (existing.userId !== reader.userId || existing.bookId !== body.bookId) {
         return reply.code(409).send({ error: "Session id already in use" });
       }
+      // An offline stretch is complete when it's sent, so the same id again is a retry.
+      if (body.at !== undefined) return { sessionId: existing.id, seconds: existing.seconds, counted: 0 };
       const allowed = Math.max(0, Math.floor((t - existing.lastBeatAt) / 1000) + SLACK_SECONDS);
       const delta = Math.min(body.seconds, allowed);
       const [row] = db
@@ -66,6 +78,10 @@ export async function readingTimeRoutes(app: FastifyInstance, opts: { db: Db; no
       return { sessionId: row!.id, seconds: row!.seconds, counted: delta };
     }
 
+    const end = Math.min(body.at ?? t, t);
+    const seconds = body.at === undefined ? body.seconds : offlineSeconds(reader, body.seconds, end, t);
+    if (seconds < 1) return { sessionId: body.sessionId, seconds: 0, counted: 0 };
+
     const [row] = db
       .insert(readingSessions)
       .values({
@@ -74,14 +90,31 @@ export async function readingTimeRoutes(app: FastifyInstance, opts: { db: Db; no
         bookId: body.bookId,
         kind: body.kind,
         deviceName: body.deviceName ?? null,
-        startedAt: t - body.seconds * 1000,
-        lastBeatAt: t,
-        seconds: body.seconds,
+        startedAt: end - body.seconds * 1000,
+        lastBeatAt: end,
+        seconds,
       })
       .returning()
       .all();
-    return reply.code(201).send({ sessionId: row!.id, seconds: row!.seconds, counted: body.seconds });
+    return reply.code(201).send({ sessionId: row!.id, seconds: row!.seconds, counted: seconds });
   });
+
+  /** How much of an offline stretch ending at `end` counts. */
+  function offlineSeconds(reader: Reader, seconds: number, end: number, t: number): number {
+    if (t - end > OFFLINE_MAX_AGE_MS) return 0;
+    if (reader.isKid && bedtimeStatus(getBedtime(db, reader.userId), end).active) return 0;
+    const start = end - seconds * 1000;
+    const others = db
+      .select()
+      .from(readingSessions)
+      .where(and(eq(readingSessions.userId, reader.userId), lt(readingSessions.startedAt, end), gt(readingSessions.lastBeatAt, start)))
+      .all();
+    const already = others.reduce((n, s) => {
+      const overlap = (Math.min(end, s.lastBeatAt) - Math.max(start, s.startedAt)) / 1000;
+      return n + Math.min(overlap, s.seconds);
+    }, 0);
+    return Math.max(0, Math.floor(seconds - already));
+  }
 
   /** The person whose stats are asked for, as a Reader, after checking the viewer may see them. */
   function resolveSubject(viewer: Reader, userId: string | undefined): Reader {

@@ -6,7 +6,7 @@
  * book (Goodreads id from Calibre's identifiers, ISBN, or title and author) can also mark it
  * finished, go on a "Want to read" collection, and land in collections named after the shelves.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Reader } from "../auth/reader.js";
 import type { Db } from "../db/client.js";
 import { books, readingProgress } from "../db/schema.js";
@@ -320,10 +320,10 @@ export function exportGoodreadsCsv(db: Db, userId: string, viewer: Reader): stri
 
   // Books finished in Bookbandit with no history row.
   const finished = db
-    .select({ bookId: readingProgress.bookId, at: readingProgress.clientUpdatedAt })
+    .select({ bookId: readingProgress.bookId, at: sql<number>`${readingProgress.finishedAt}` })
     .from(readingProgress)
     .innerJoin(books, eq(books.id, readingProgress.bookId))
-    .where(and(eq(readingProgress.userId, userId), eq(readingProgress.finished, true), visible))
+    .where(and(eq(readingProgress.userId, userId), isNotNull(readingProgress.finishedAt), visible))
     .all()
     .filter((p) => !byKey.has(p.bookId));
   if (finished.length) {

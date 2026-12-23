@@ -19,7 +19,7 @@ import { authors, bookAuthors, bookFiles, books, bookSeries, bookTags, familyPic
 import type { Reader } from "../auth/reader.js";
 import { visibleBooksWhere, ContentLockedError } from "../content/lock.js";
 import { hiddenTagIds } from "../discover/category-store.js";
-import { enrich, likePattern } from "../catalog/list.js";
+import { enrich, matchesWords } from "../catalog/list.js";
 import { CONTENT_TYPES, downloadName, insideRoot, sendFile } from "../library/serve.js";
 import { isDrmProtected } from "../library/drm.js";
 import { TooManyAttemptsError } from "../auth/rate-limit.js";
@@ -297,10 +297,7 @@ export async function opdsRoutes(app: FastifyInstance, opts: OpdsOptions) {
     const reader = readerOf(req);
     const { q, page } = SearchQuery.parse(req.query);
     const text = q.trim();
-    const pattern = likePattern(text);
-    const narrow = text
-      ? sql`(${books.title} like ${pattern} escape '\\' or exists (select 1 from ${bookAuthors} join ${authors} on ${authors.id} = ${bookAuthors.authorId} where ${bookAuthors.bookId} = ${BOOK_ID} and ${authors.name} like ${pattern} escape '\\') or exists (select 1 from ${bookSeries} join ${series} on ${series.id} = ${bookSeries.seriesId} where ${bookSeries.bookId} = ${BOOK_ID} and ${series.name} like ${pattern} escape '\\'))`
-      : sql`0`;
+    const narrow = text ? matchesWords(text) : sql`0`;
     return sendXml(
       reply,
       acquisitionFeed(reader, {

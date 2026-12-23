@@ -7,17 +7,20 @@
  *   and reported). Otherwise metadata is read, matched to an existing work (same ISBN, or same
  *   title + author → another format of that book), or a new book is created in the inbox.
  * - Files that are gone lose their row; the book stays (with its progress) and is reported missing.
+ *   The row is remembered (removed_files), so the same file coming back rejoins its book.
+ * - A missing or empty BOOKS_DIR while books are known means the drive isn't mounted: the scan fails
+ *   and changes nothing.
  *
  * New books are never visible to non-admins until approved (books.approved = false).
  */
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { optimizeDb, type Db } from "../db/client.js";
-import { bookFiles, books } from "../db/schema.js";
+import { bookFiles, books, removedFiles } from "../db/schema.js";
 import { extractMetadata } from "../metadata/extract.js";
 import { autoRating, NON_AUTHOR_DIRS, shouldReplaceRating } from "../metadata/rating.js";
 import type { LookupOptions } from "../metadata/lookup.js";
 import { sha256File } from "./hash.js";
-import { walkBooks, type DiskFile } from "./walk.js";
+import { hasEntries, walkBooks, type DiskFile } from "./walk.js";
 import { saveCover } from "./covers.js";
 import { addGenreTags, bookFieldsFrom, filePathsForBook, findSameWork, setBookAuthors, setBookSeries } from "./store.js";
 import { enrichBook } from "./enrich.js";
@@ -43,6 +46,8 @@ export interface ScanReport {
   /** Changed in place (size or mtime differ). */
   updated: number;
   moved: number;
+  /** Files that had been gone and came back to the book they belonged to. */
+  restored: number;
   /** File rows removed because the file is gone. */
   removed: number;
   /** Exact copies: same bytes at two paths. */
@@ -63,11 +68,16 @@ export async function scanLibrary(opts: ScanOptions): Promise<ScanReport> {
     attached: 0,
     updated: 0,
     moved: 0,
+    restored: 0,
     removed: 0,
     duplicates: [],
     missingBookIds: [],
     errors: [],
   };
+
+  if (!(await hasEntries(opts.booksDir)) && db.select({ id: bookFiles.id }).from(bookFiles).limit(1).get()) {
+    throw new Error("The books folder is missing or empty, so nothing was changed. Check that the drive is connected, then scan again.");
+  }
 
   const disk = await walkBooks(opts.booksDir);
   report.filesSeen = disk.length;
@@ -106,7 +116,13 @@ export async function scanLibrary(opts: ScanOptions): Promise<ScanReport> {
   const stillKnown = db.select().from(bookFiles).all();
   for (const row of stillKnown) {
     if (onDisk.has(row.relPath)) continue;
-    db.delete(bookFiles).where(eq(bookFiles.id, row.id)).run();
+    db.transaction((tx) => {
+      if (row.sha256) {
+        const gone = { bookId: row.bookId, relPath: row.relPath, sha256: row.sha256, removedAt: Date.now() };
+        tx.insert(removedFiles).values({ id: row.id, ...gone }).onConflictDoUpdate({ target: removedFiles.id, set: gone }).run();
+      }
+      tx.delete(bookFiles).where(eq(bookFiles.id, row.id)).run();
+    });
     report.removed++;
     touchedBooks.add(row.bookId);
   }
@@ -161,7 +177,24 @@ async function addFile(
     return;
   }
 
-  // 3. Read metadata. Another format of a book we already have?
+  // 3. A file an earlier scan found gone: it's back, so its book gets it back.
+  const back = db
+    .select()
+    .from(removedFiles)
+    .where(eq(removedFiles.sha256, sha256))
+    .orderBy(desc(sql`${removedFiles.relPath} = ${file.relPath}`), desc(removedFiles.removedAt))
+    .get();
+  if (back) {
+    db.transaction((tx) => {
+      tx.insert(bookFiles).values({ ...fileRow, id: back.id, bookId: back.bookId }).run();
+      tx.delete(removedFiles).where(eq(removedFiles.id, back.id)).run();
+    });
+    touchedBooks.add(back.bookId);
+    report.restored++;
+    return;
+  }
+
+  // 4. Read metadata. Another format of a book we already have?
   const { metadata, error } = await extractMetadata({ ...file, ignoreDirs: NON_AUTHOR_DIRS });
   if (error) report.errors.push({ relPath: file.relPath, error: `metadata: ${error}` });
 
@@ -173,7 +206,7 @@ async function addFile(
     return;
   }
 
-  // 4. A new book, waiting in the inbox.
+  // 5. A new book, waiting in the inbox.
   const title = metadata.title ?? file.relPath.split("/").pop()!;
   const rating = autoRating({ relPaths: [file.relPath], metadata });
   const bookId = db.transaction((tx) => {

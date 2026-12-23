@@ -55,9 +55,10 @@ class FakeCaches implements CachesLike {
 /** A pretend server: who is signed in decides what /api/users/me and books return. */
 function setup() {
   const caches = new FakeCaches();
-  const server = { online: true, user: "dad", locked: new Set<string>() };
+  const server = { online: true, proxy: 0, user: "dad", locked: new Set<string>() };
   const fetchFn = async (req: Request): Promise<Response> => {
     if (!server.online) throw new TypeError("Failed to fetch");
+    if (server.proxy) return new Response("proxy page", { status: server.proxy, headers: { "content-type": "text/plain" } });
     const path = new URL(req.url).pathname;
     if (path === "/api/users/me") return Response.json({ id: server.user, displayName: server.user });
     const book = /^\/api\/books\/([^/]+)/.exec(path)?.[1];
@@ -124,6 +125,26 @@ describe("OfflineWorker", () => {
 
     const never = await get("/api/books/b2");
     expect(never!.status).toBe(503);
+  });
+
+  it.each([502, 503, 504, 404])("uses saved pages when only the reverse proxy answers (%i)", async (status) => {
+    const { server, get, caches } = setup();
+    await (await caches.open("bb-shell-test")).put("/", new Response("shell"));
+    await get("/api/users/me");
+    await get("/api/books/b1");
+    const books = await caches.open(booksCacheName("dad"));
+    await books.put("/api/books/b1/files/f1", new Response("EPUB"));
+
+    server.proxy = status;
+    expect(await (await get("/read/b1", {}, "navigate"))!.text()).toBe("shell");
+    expect(await (await get("/api/users/me"))!.json()).toMatchObject({ id: "dad" });
+    const book = await get("/api/books/b1");
+    expect(book!.status).toBe(200);
+    expect(book!.headers.get("x-bb-offline")).toBe("1");
+    // A stopped container's plain 404 isn't "this book is locked": the saved copy stays.
+    expect(await books.match("/api/books/b1/files/f1")).toBeDefined();
+    // Nothing saved: the proxy's own answer comes through.
+    expect((await get("/api/books/b2"))!.status).toBe(status);
   });
 
   it("never serves one person's cache to another (content lock)", async () => {

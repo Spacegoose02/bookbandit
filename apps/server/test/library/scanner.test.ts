@@ -127,3 +127,38 @@ describe("library scan", () => {
     expect(bookByTitle("Thing")).toBeDefined();
   });
 });
+
+describe("files that go away and come back", () => {
+  const edit = () => db.update(books).set({ title: "Fixed", sortTitle: "fixed", approved: true }).run();
+
+  it("changes nothing when the whole folder is missing or empty", async () => {
+    await makeEpub(join(booksDir, "a.epub"), { title: "Original", authors: ["A"] });
+    await scan();
+    edit();
+    await rename(booksDir, `${booksDir}-away`);
+    await expect(scan()).rejects.toThrow(/missing or empty/);
+    await mkdir(booksDir);
+    await expect(scan()).rejects.toThrow(/missing or empty/);
+    expect(db.select().from(bookFiles).all()).toHaveLength(1);
+    await rm(booksDir, { recursive: true });
+    await rename(`${booksDir}-away`, booksDir);
+    expect(await scan()).toMatchObject({ unchanged: 1, added: 0 });
+  });
+
+  it("still accepts an empty folder on a new server", async () => {
+    expect(await scan()).toMatchObject({ filesSeen: 0 });
+  });
+
+  it("gives a returning file back to its edited book, with the same file id", async () => {
+    await makeEpub(join(booksDir, "disk2/a.epub"), { title: "Original", authors: ["A"] });
+    await scan();
+    edit();
+    const before = db.select().from(bookFiles).get()!;
+    await rename(join(booksDir, "disk2/a.epub"), join(configDir, "a.epub"));
+    expect(await scan()).toMatchObject({ removed: 1 });
+    await rename(join(configDir, "a.epub"), join(booksDir, "disk2/a.epub"));
+    expect(await scan()).toMatchObject({ restored: 1, added: 0 });
+    expect(db.select().from(books).all()).toHaveLength(1);
+    expect(db.select().from(bookFiles).get()).toMatchObject({ id: before.id, bookId: before.bookId });
+  });
+});

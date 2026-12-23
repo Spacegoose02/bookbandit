@@ -124,7 +124,7 @@ describe("reading report to Den Duty", () => {
     // The other kid isn't matched, so their reading never leaves.
     f.db.insert(readingSessions).values({ id: randomUUID(), userId: f.ids.otherKid, bookId: kidsBook, kind: "read", startedAt: now, lastBeatAt: now, seconds: 600 }).run();
     for (const bookId of [kidsBook, adultBook]) {
-      f.db.insert(readingProgress).values({ userId: f.ids.kid, bookId, locator: { kind: "epub", cfi: "x", percent: 1 } as any, percent: 1, finished: true, clientUpdatedAt: now, serverUpdatedAt: now }).run();
+      f.db.insert(readingProgress).values({ userId: f.ids.kid, bookId, locator: { kind: "epub", cfi: "x", percent: 1 } as any, percent: 1, finished: true, finishedAt: now, clientUpdatedAt: now, serverUpdatedAt: now }).run();
     }
     await linkDen([{ userId: f.ids.kid, kidId: "dk1", habitId: "hab1" }]);
 

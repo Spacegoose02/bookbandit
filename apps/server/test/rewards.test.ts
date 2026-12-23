@@ -26,7 +26,7 @@ function readOn(userId: string, bookId: string, iso: string, seconds: number) {
 function finish(userId: string, bookId: string, at = clock) {
   f.db
     .insert(readingProgress)
-    .values({ userId, bookId, locator: { kind: "epub", cfi: "x" }, percent: 1, finished: true, clientUpdatedAt: at, serverUpdatedAt: at })
+    .values({ userId, bookId, locator: { kind: "epub", cfi: "x" }, percent: 1, finished: true, finishedAt: at, clientUpdatedAt: at, serverUpdatedAt: at })
     .run();
 }
 
