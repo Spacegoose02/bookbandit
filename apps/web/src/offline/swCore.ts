@@ -28,7 +28,7 @@ export const booksCacheName = (userId: string) => `bb-books-${userId}`;
 export type Route = "bypass" | "navigate" | "static" | "me" | "auth-change" | "book-file" | "api";
 
 const STATIC = /^\/(assets|brand|demo)\/|^\/(favicon\.ico|manifest\.webmanifest)$/;
-const NOT_THE_APP = /^\/(api|opds|kosync|kobo|native)(\/|$)/;
+const NOT_THE_APP = /^\/(api|opds|kosync|kobo|native|mcp|oauth|\.well-known)(\/|$)/;
 const BOOK_FILE = /^\/api\/books\/([^/]+)\/files\/[^/]+$/;
 const BOOK_DETAIL = /^\/api\/books\/([^/]+)$/;
 /** API reads worth having offline: what the library, book pages and reader show. */

@@ -13,8 +13,8 @@ const Env = z.object({
    * Forward-auth sign-in (Tinyauth in front of the app): the header the proxy sets with the
    * signed-in email, e.g. "remote-email". Empty (the default) turns forward-auth sign-in off.
    *
-   * Only set this when the proxy runs forward auth on every route except /opds, /kosync and /kobo
-   * (or strips the header): anyone who can send a request through the proxy without forward auth
+   * Only set this when the proxy runs forward auth on every route except /opds, /kosync, /kobo
+   * and the AI assistant paths (/mcp, /oauth, /.well-known/oauth-*), which ignore it (or strips the header): anyone who can send a request through the proxy without forward auth
    * can put any email in this header. Trusted only when the request comes from TRUSTED_PROXIES.
    * Single sign-on (SSO_*) does not need it.
    */

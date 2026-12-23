@@ -1,0 +1,58 @@
+/* AI assistants: the /connect page, Settings → AI assistants, and the admin card. */
+.bb-connect {
+  display: flex;
+  justify-content: center;
+}
+.bb-connect .bb-auth-title {
+  margin-bottom: 16px;
+}
+.bb-connect h2 {
+  margin: 20px 0 8px;
+  font-size: 1.05rem;
+}
+.bb-connect ul {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+.bb-connect-from {
+  padding: 12px 14px;
+  border: 1px solid var(--bb-border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.bb-connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.bb-connect-actions .bb-btn {
+  flex: 1 1 160px;
+  justify-content: center;
+}
+.bb-assistant-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bb-assistant-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--bb-border);
+}
+.bb-assistant-list li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bb-assistant-paths code {
+  white-space: nowrap;
+}
+.bb-assistant-warn {
+  font-weight: 600;
+}
+.bb-admin-card .bb-assistant-address {
+  margin-top: 16px;
+}

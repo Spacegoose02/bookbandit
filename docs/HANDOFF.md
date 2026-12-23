@@ -57,6 +57,10 @@ E-readers (OPDS apps, KOReader, Kobo): create a sign-in under **E-readers** in t
 reverse proxy must let `/opds`, `/kosync` and `/kobo` through without Tinyauth; the e-reader signs
 in to Bookbandit itself. Setup steps: `apps/server/src/ereader/README.md`.
 
+AI assistants (Claude and others, read-only over MCP): off until an admin turns it on at **Admin →
+Connections → AI assistants**; needs a public `https://` address, and the proxy must let `/mcp`, `/oauth/*`
+and `/.well-known/oauth-*` through without Tinyauth. Details: `apps/server/src/assistants/README.md`.
+
 Barnaby AI is optional and off until an admin adds a provider at `/barnaby/settings`; local Ollama, cloud
 providers, SearXNG web search and kid mode are set up as described in [ai.md](ai.md).
 

@@ -5,6 +5,7 @@ import { api } from "./api/client";
 import { Layout } from "./app/Layout";
 import { SignIn } from "./auth/SignIn";
 import { useSession } from "./app/session";
+import { useConnectAfterSignIn } from "./assistants/afterSignIn";
 import { lazyPage } from "./app/lazyPage";
 import { ClubPage } from "./bookclub/BookClub";
 import { StickerBookPage } from "./kid/Rewards";
@@ -55,10 +56,12 @@ const DuplicatesPage = lazyPage(() => import("./librarian/DuplicatesPage"), "Dup
 const BooksPage = lazyPage(() => import("./librarian/BooksPage"), "BooksPage");
 const ConvertPage = lazyPage(() => import("./librarian/ConvertPage"), "ConvertPage");
 const MyBooksPage = lazyPage(() => import("./personal/MyBooksPage"), "MyBooksPage");
+const ConnectPage = lazyPage(() => import("./assistants/ConnectPage"), "ConnectPage");
 const SavedPage = lazyPage(() => import("./offline/SavedPage"), "SavedPage");
 
 export function App() {
   const { me } = useSession();
+  useConnectAfterSignIn(!!me);
 
   // Send any reading positions and reading time saved while offline, now and whenever the network returns.
   useEffect(() => {
@@ -100,6 +103,7 @@ export function App() {
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="categories/:id" element={<CategoryPageView />} />
           <Route path="settings/ereaders" element={<EreadersPage />} />
+          <Route path="connect" element={<ConnectPage />} /> {/* AI assistants asking to connect */}
           <Route path="saved" element={<SavedPage />} />
           <Route path="readaloud/settings" element={<NarrationSettingsPage />} /> {/* ws/readaloud */}
           {/* ws/personal */}
