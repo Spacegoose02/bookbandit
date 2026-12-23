@@ -26,3 +26,4 @@ import "../requests/requests.css";
 import "../audio/audio.css";
 import "../imports/imports.css";
 import "../librarian/librarian.css";
+import "../assistants/assistants.css";

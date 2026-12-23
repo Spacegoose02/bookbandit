@@ -5,6 +5,7 @@ import { useState } from "react";
 import { THEME_GROUPS, THEME_LIST, type Theme } from "./themes";
 import { buddyGroupsFor, saveAvatar } from "./buddies";
 import { KindleSettings } from "../kindle/KindleSettings";
+import { AssistantSettings } from "../assistants/AssistantSettings";
 import { StorytellerSetupLink } from "../storyteller/SetupLink";
 import { ReadingHelpForMe } from "./ReadingHelp";
 
@@ -127,6 +128,7 @@ export function SettingsPage() {
       <h2 className="bb-section-h2">{me?.isKid ? "Reading help" : "Reading help (this device)"}</h2>
       <ReadingHelpForMe />
       <KindleSettings />
+      <AssistantSettings />
       <StorytellerSetupLink />
       <TabletSettingsButton />
     </div>

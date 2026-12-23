@@ -9,7 +9,7 @@ family library; the kids' side is meant to need no instructions.
 | [Kids and safety](kids-and-safety.md) | Age groups and the content lock, parent picks, goals, bedtime, Storyteller, the family dashboard |
 | [Reading and listening](reading.md) | The reader, themes, comics, read-aloud and word help, audiobooks, phones and offline, My books, book club |
 | [Finding books](finding-books.md) | Library and search, Discover, series and categories, requests, Barnaby |
-| [Devices](devices.md) | Android and Fire tablets, the Windows app, Kobo, KOReader and OPDS apps, Send to Kindle |
+| [Devices](devices.md) | Android and Fire tablets, the Windows app, Kobo, KOReader and OPDS apps, Send to Kindle, AI assistants |
 | [Running the library](admin.md) | Inbox and ratings, librarian tools, moving in from Calibre, downloaders, connections, backups |
 
 Server setup (Docker, Unraid, single sign-on, backups and restore) is in

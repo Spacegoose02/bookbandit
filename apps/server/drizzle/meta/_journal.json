@@ -155,6 +155,13 @@
       "when": 1797985732541,
       "tag": "0021_bug_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797987095578,
+      "tag": "0022_assistants",
+      "breakpoints": true
     }
   ]
 }

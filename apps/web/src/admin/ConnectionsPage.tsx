@@ -3,9 +3,10 @@ import { Link } from "react-router";
 import { adminApi, type MetadataSettings, type SmtpSettings } from "./api";
 import { Card, ErrorNote, useAction, useLoad } from "./ui";
 import { FamilyAppsCards } from "../family-apps/FamilyAppsCards";
+import { AssistantsCard } from "../assistants/AssistantsCard";
 import { SsoCard } from "./SsoCard";
 
-/** Single sign-on, Audiobookshelf, Send to Kindle email, online metadata lookup, and the family apps. Secrets are write-only. */
+/** Single sign-on, Audiobookshelf, Send to Kindle email, online metadata lookup, AI assistants, and the family apps. Secrets are write-only. */
 export function ConnectionsPage() {
   return (
     <>
@@ -19,6 +20,7 @@ export function ConnectionsPage() {
         <AbsCard />
         <SmtpCard />
         <MetadataCard />
+        <AssistantsCard />
         <FamilyAppsCards />
       </div>
     </>

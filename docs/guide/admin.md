@@ -55,7 +55,7 @@ book files straight from the browser; you can let other grown-ups upload too. Ki
 ## Connections
 
 **Connections** holds Audiobookshelf, email for Send to Kindle, metadata lookup keys, single
-sign-on, and the family apps (Den Duty and Nighttime Ninja). Settings saved here apply without a
+sign-on, [AI assistants](devices.md#ai-assistants), and the family apps (Den Duty and Nighttime Ninja). Settings saved here apply without a
 restart.
 
 <img src="../screenshots/2026-11-14-admin-connections.png" alt="Connections" width="640">

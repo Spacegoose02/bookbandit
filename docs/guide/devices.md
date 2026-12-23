@@ -57,3 +57,29 @@ it to your Kindle address, which you add the first time.
 
 Kindle purchases can also be imported as metadata-only entries that open the Kindle app; Bookbandit
 never removes DRM.
+
+## AI assistants
+
+A grown-up can let an assistant like Claude look things up in Bookbandit: search the library, and see
+their own reading progress, finished books, highlights and notes, ratings and shelves. It can't change
+anything or open the books themselves, and it only sees what that person can see. Kids can't connect one.
+
+An admin turns it on first under **Admin → Connections → AI assistants** and checks the address. The
+Claude apps need to reach that address from the internet over `https://`
+([proxy setup](../../docker/README.md#ai-assistants)).
+
+<img src="../screenshots/2026-12-23-assistants-admin-desktop.png" alt="AI assistants under Connections" width="640">
+
+Then, in Claude:
+
+1. Copy the address from Bookbandit's **Settings → AI assistants**.
+2. Open **Customize → Connectors → Add custom connector** and paste it. If Claude asks about the OAuth
+   client, choose **Register automatically**.
+3. Connect, sign in to Bookbandit if asked, and press **Allow**.
+
+In Claude Code: `claude mcp add --transport http bookbandit https://<server>/mcp`, then `/mcp` to sign in.
+
+<img src="../screenshots/2026-12-23-assistants-connect-desktop.png" alt="Allowing Claude to connect" width="640">
+
+**Settings → AI assistants** lists what you connected, with when it was last used. **Disconnect** cuts it off
+right away. A connection nobody uses for 90 days ends on its own.

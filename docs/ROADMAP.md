@@ -163,6 +163,8 @@ Goal: things no other self-hosted library does for a family.
 
 - [x] Family book club: where everyone is, shared margin notes and replies, notes ahead of you hidden; parents can read a kid's highlights (`bookclub`)
 
+- [x] AI assistants like Claude can search the library and see a grown-up's progress, highlights and shelves, read-only (`assistants`)
+
 ## Personal library
 
 Goal: what Goodreads, StoryGraph and Kindle do for a grown-up's own reading.

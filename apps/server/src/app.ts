@@ -6,7 +6,7 @@ import { authPlugin } from "./auth/plugin.js";
 import { parseTrustedProxies } from "./auth/trusted-proxy.js";
 import { authRoutes } from "./auth/routes.js";
 import { loadSessionSecret, SessionSigner } from "./auth/sessions.js";
-import { SSO_LINK_PATH, SSO_START_PATH, ssoRoutes, type SsoOptions } from "./auth/oidc.js";
+import { requestOrigin, SSO_LINK_PATH, SSO_START_PATH, ssoRoutes, type SsoOptions } from "./auth/oidc.js";
 import { resolveSso, ssoSettingsRoutes } from "./auth/sso-settings.js";
 import { userRoutes } from "./routes/users.js";
 import { familiesRoutes } from "./routes/families.js";
@@ -45,6 +45,8 @@ import { KepubConverter } from "./kobo/kepub.js";
 import { join } from "node:path";
 import { familyAppsPlugin, type FamilyAppsOptions } from "./family-apps/index.js";
 import { personalPlugin } from "./personal/index.js";
+import { assistantsPlugin } from "./assistants/index.js";
+import { readAssistantSettings } from "./assistants/settings.js";
 
 /** Test seams for outside services. */
 export interface AppDeps {
@@ -65,6 +67,7 @@ export interface AppDeps {
   librarian?: Pick<LibrarianOptions, "convert" | "tools" | "fetchImpl">;
   familyApps?: Pick<FamilyAppsOptions, "fetchImpl" | "reportEveryMs">;
   personal?: { now?: () => number };
+  assistants?: { now?: () => number };
 }
 
 export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Promise<FastifyInstance> {
@@ -179,6 +182,13 @@ export async function buildApp(config: Config, db: Db, deps: AppDeps = {}): Prom
   await app.register(importsPlugin, { db, box, configDir: config.CONFIG_DIR, ...deps.imports });
   await app.register(familyAppsPlugin, { db, box, ...deps.familyApps });
   await app.register(personalPlugin, { db, ...deps.personal }); // ws/personal
+  await app.register(assistantsPlugin, {
+    db,
+    sessions,
+    originFor: (req) => readAssistantSettings(db).publicUrl || getSso()?.publicUrl || config.PUBLIC_URL?.replace(/\/+$/, "") || requestOrigin(req, trustedProxies),
+    version: "1.0.0",
+    ...deps.assistants,
+  });
   await app.register(backupPlugin, {
     db,
     configDir: config.CONFIG_DIR,

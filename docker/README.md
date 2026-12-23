@@ -24,7 +24,7 @@ One container serves the API and the web app on port 8080. Calibre's `ebook-conv
 | `PUID` / `PGID` | `1000` / `1000` | Owner of files the app writes. Unraid: `99` / `100`. |
 | `UMASK` | `022` | Use `002` so the group can write too. |
 | `TRUSTED_PROXIES` | empty | IPs/CIDRs of your reverse proxy (client addresses, HTTPS detection, and the forward-auth header below). Prefer the proxy's own IP over a whole Docker network. |
-| `AUTH_HEADER_EMAIL` | empty (off) | Forward-auth sign-in: the header the proxy (Tinyauth) sets with the signed-in email, usually `remote-email`. Set it **only** when the proxy runs forward auth on every route except `/opds`, `/kosync` and `/kobo`: anyone who reaches the app through the proxy without forward auth can send this header and sign in as any linked email. Single sign-on doesn't need it. |
+| `AUTH_HEADER_EMAIL` | empty (off) | Forward-auth sign-in: the header the proxy (Tinyauth) sets with the signed-in email, usually `remote-email`. Set it **only** when the proxy runs forward auth on every route except `/opds`, `/kosync`, `/kobo` and the [AI assistant paths](#ai-assistants): anyone who reaches the app through the proxy without forward auth can send this header and sign in as any linked email. Single sign-on doesn't need it. |
 | `GOOGLE_SIGN_IN_URL` | empty | Your Tinyauth login page. When set, the sign-in screen shows a "Sign in with Google" button. Username/password sign-in works without it. |
 | `PUBLIC_URL` | empty | Bookbandit's address as people reach it, e.g. `https://books.example.com`. Used for the single sign-on callback; empty uses the address in the browser. |
 | `SSO_ISSUER` | empty | Single sign-on (usually set in Admin → Connections instead): your Tinyauth (or other OpenID Connect) address, e.g. `https://auth.example.com`. See [Single sign-on](#single-sign-on-with-tinyauth). |
@@ -91,6 +91,23 @@ Single sign-on talks to Tinyauth directly, so it works without forward auth and 
 The older forward-auth setup (`TRUSTED_PROXIES` + `AUTH_HEADER_EMAIL`) still works too, and both use
 the same sign-in emails. Leave `AUTH_HEADER_EMAIL` empty when you use single sign-on without forward
 auth on every page.
+
+## AI assistants
+
+An admin can let grown-ups connect assistants like Claude (**Admin → Connections → AI assistants**,
+off by default). The Claude apps call Bookbandit from the internet, so it needs a public `https://`
+address. If the proxy asks people to sign in first (Tinyauth forward auth), let these paths through
+without it; Bookbandit checks the assistant's own token on `/mcp` and ignores the email header on all of them:
+
+- `/mcp`
+- `/oauth/register`, `/oauth/token`, `/oauth/revoke`
+- `/.well-known/oauth-protected-resource` (and `/.well-known/oauth-protected-resource/mcp`)
+- `/.well-known/oauth-authorization-server`
+
+Keep `/connect` and `/api` behind it: that's where a person signs in and says yes. To let only Claude's
+apps reach those paths, allow the address range in
+[Claude's docs](https://claude.com/docs/connectors/building/authentication.md#network-reference). Claude Code
+connects from your own computer instead.
 
 ## Backups
 
