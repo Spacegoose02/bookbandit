@@ -1,6 +1,7 @@
 /** System prompts. Barnaby is a friendly raccoon librarian who "borrows" good books for you. */
 import type { TextExcerpt } from "./booktext.js";
 import type { LibraryBook } from "./library-context.js";
+import type { RatedBook, ReaderTaste } from "./taste.js";
 import type { WebSource } from "./search.js";
 import { requestRules } from "./chat-requests.js";
 import type { ChatRequestMode } from "./settings.js";
@@ -10,6 +11,8 @@ export interface PromptInput {
   kid: boolean;
   age: number | null;
   library: LibraryBook[];
+  /** The reader's own ratings and shelves; null when they don't matter (a recap). */
+  taste?: ReaderTaste | null;
   web: WebSource[];
   /** Spoiler-free chat about one book. */
   book?: { title: string; authors: string[]; description: string | null; excerpt: TextExcerpt | null; recap?: boolean };
@@ -30,10 +33,49 @@ function libraryBlock(library: LibraryBook[]): string {
   if (!library.length) return "The family library has no books you can mention right now.";
   const lines = library.map((b) => {
     const bits = [b.authors.join(", "), b.year ? String(b.year) : "", b.tags.join(", ")].filter(Boolean).join(" · ");
-    const read = b.percent != null && b.percent > 0 ? ` (reader is ${Math.round(b.percent * 100)}% through)` : "";
-    return `- "${b.title}"${bits ? ` (${bits})` : ""}${read}${b.description ? `: ${b.description}` : ""}`;
+    const reader = [
+      b.finished ? "finished it" : b.percent != null && b.percent > 0 ? `is ${Math.round(b.percent * 100)}% through` : "",
+      b.stars != null ? `gave it ${starText(b.stars)}` : "",
+      b.shelves.length ? `has it on ${b.shelves.map((s) => `"${s}"`).join(", ")}` : "",
+    ].filter(Boolean);
+    return `- "${b.title}"${bits ? ` (${bits})` : ""}${reader.length ? ` (reader ${reader.join(", ")})` : ""}${b.description ? `: ${b.description}` : ""}`;
   });
   return `Books in the family library that this reader may open:\n${lines.join("\n")}`;
+}
+
+const starText = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
+
+const MAX_SHELVES = 8;
+const shownOnShelf = (s: ReaderTaste["shelves"][number]) => s.books.slice(0, s.wantToRead ? 10 : 5);
+
+/** Library books named in the prompt, whether in the list or only among the reader's ratings and shelves. */
+export function namedBooks(library: LibraryBook[], taste: ReaderTaste | null): { id: string; title: string }[] {
+  const all = new Map<string, { id: string; title: string }>(library.map((b) => [b.id, b]));
+  if (taste) {
+    for (const { id, title } of [...taste.liked, ...taste.disliked]) if (id && !all.has(id)) all.set(id, { id, title });
+    for (const s of taste.shelves.slice(0, MAX_SHELVES)) for (const b of shownOnShelf(s)) if (!all.has(b.id)) all.set(b.id, b);
+  }
+  return [...all.values()];
+}
+
+function tasteBlock(taste: ReaderTaste): string {
+  const rated = (list: RatedBook[]) =>
+    list.map((b) => `"${b.title}"${b.authors.length ? ` by ${b.authors.join(", ")}` : ""} (${starText(b.stars)}${b.id ? "" : ", not in the library"})`).join("; ");
+  const lines = [
+    taste.liked.length ? `- Loved: ${rated(taste.liked)}` : "",
+    taste.disliked.length ? `- Didn't enjoy: ${rated(taste.disliked)}` : "",
+    ...taste.shelves.slice(0, MAX_SHELVES).map((s) => {
+      const shown = shownOnShelf(s);
+      const more = s.books.length - shown.length;
+      return `- On their "${s.name}" shelf: ${shown.map((b) => `"${b.title}"`).join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+    }),
+  ].filter(Boolean);
+  if (!lines.length) return "";
+  return [
+    "This reader's own ratings and shelves (the shelf books are in the family library too):",
+    ...lines,
+    "When you recommend books, use these to pick what suits them, and say why in a few words (\"you loved ...\", \"it's on your Want to read shelf\"). What they ask for right now comes first. Don't suggest books they've finished or didn't enjoy as something new, unless they want to re-read. If they're choosing for someone else, go by that person instead.",
+  ].join("\n");
 }
 
 function webBlock(web: WebSource[]): string {
@@ -106,6 +148,7 @@ export function systemPrompt(p: PromptInput): string {
     requestRules(requests, p.kid),
     p.book ? bookBlock(p.book) : "",
     p.book?.recap ? recapBlock(p.kid) : "",
+    p.taste ? tasteBlock(p.taste) : "",
     libraryBlock(p.library),
     webBlock(p.web),
   ]

@@ -55,9 +55,10 @@ function joinWords(words: string[]): string {
 
 /**
  * Books like `bookId` that `reader` may open. 404 (ContentLockedError) when the reader can't see
- * the book itself, so a kid can't probe for a locked title through its neighbours.
+ * the book itself, so a kid can't probe for a locked title through its neighbours. Pass `among`
+ * (`comparableBooks`) when asking about several books in a row.
  */
-export function moreLikeThis(ctx: AiContext, reader: Reader, bookId: string, limit = 8, extra?: SQL): RecommendedBook[] {
+export function moreLikeThis(ctx: AiContext, reader: Reader, bookId: string, limit = 8, extra?: SQL, among?: Set<string>): RecommendedBook[] {
   const { db } = ctx;
   const now = ctx.now();
   const book = db.select().from(books).where(eq(books.id, bookId)).get();
@@ -104,7 +105,7 @@ export function moreLikeThis(ctx: AiContext, reader: Reader, bookId: string, lim
     .sort((a, b) => b.score - a.score);
 
   // 2. Similar story, from stored embeddings (no model call, so it's instant).
-  const near = nearestBooks(ctx, reader, bookId, 30).filter((n) => n.score >= 0.3);
+  const near = nearestBooks(ctx, reader, bookId, 30, among).filter((n) => n.score >= 0.3);
   const nearIds = near.map((n) => n.bookId);
 
   const fused = fuse([metaScore.map((m) => m.id), nearIds]);
