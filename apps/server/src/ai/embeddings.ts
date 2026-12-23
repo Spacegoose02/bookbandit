@@ -6,7 +6,7 @@
  * search and "more like this" never cross their limit (CLAUDE.md rule 1).
  */
 import { createHash } from "node:crypto";
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { bookFiles, books } from "../db/schema.js";
 import type { Reader } from "../auth/reader.js";
@@ -21,9 +21,9 @@ import { tracked } from "./usage.js";
 
 const BATCH = 16;
 
-export function embeddingProvider(ctx: AiContext): AiProvider | null {
+export function embeddingProvider(ctx: AiContext, timeoutMs?: number): AiProvider | null {
   const config = providerFor(getAiSettings(ctx.db, ctx.box), "embeddings");
-  return config ? makeProvider(config, ctx.fetchImpl) : null;
+  return config ? makeProvider(timeoutMs ? { ...config, timeoutMs } : config, ctx.fetchImpl) : null;
 }
 
 /** nomic-embed-text wants task prefixes; other models ignore them harmlessly, so only add them for nomic. */
@@ -183,13 +183,13 @@ export interface Scored {
 }
 
 /** Ids of books this reader may see that have an embedding for `model`. */
-function visibleIds(db: Db, reader: Reader, model: string, now: Date, exclude?: string): Set<string> {
+function visibleIds(db: Db, reader: Reader, model: string, now: Date): Set<string> {
   return new Set(
     db
       .select({ id: aiBookEmbeddings.bookId })
       .from(aiBookEmbeddings)
       .innerJoin(books, eq(books.id, aiBookEmbeddings.bookId))
-      .where(and(eq(aiBookEmbeddings.model, model), visibleBooksWhere(reader, now), exclude ? ne(books.id, exclude) : undefined))
+      .where(and(eq(aiBookEmbeddings.model, model), visibleBooksWhere(reader, now)))
       .all()
       .map((r) => r.id),
   );
@@ -207,8 +207,14 @@ function rank(query: Float32Array, vectors: Map<string, Float32Array>, allowed: 
 }
 
 /** Books whose meaning is closest to `q`. Null when meaning search isn't set up. */
-export async function meaningSearch(ctx: AiContext, reader: Reader, q: string, limit: number, minScore = 0.25): Promise<Scored[] | null> {
-  const provider = embeddingProvider(ctx);
+export async function meaningSearch(
+  ctx: AiContext,
+  reader: Reader,
+  q: string,
+  limit: number,
+  { minScore = 0.25, timeoutMs }: { minScore?: number; timeoutMs?: number } = {},
+): Promise<Scored[] | null> {
+  const provider = embeddingProvider(ctx, timeoutMs);
   if (!provider) return null;
   const model = provider.config.model;
   const allowed = visibleIds(ctx.db, reader, model, ctx.now());
@@ -219,13 +225,20 @@ export async function meaningSearch(ctx: AiContext, reader: Reader, q: string, l
   return rank(decodeVector(encodeVector(v)), vectorsFor(ctx.db, model), allowed, limit, minScore);
 }
 
-/** Books closest to one book, by stored embeddings only (no provider call). */
-export function nearestBooks(ctx: AiContext, reader: Reader, bookId: string, limit: number): Scored[] {
+/** Books this reader may see that meaning search knows. Look it up once to compare several books. */
+export function comparableBooks(ctx: AiContext, reader: Reader): Set<string> {
+  const provider = embeddingProvider(ctx);
+  return provider ? visibleIds(ctx.db, reader, provider.config.model, ctx.now()) : new Set();
+}
+
+/** Books closest to one book, by stored embeddings only (no provider call). `among` must come from `comparableBooks` for the same reader. */
+export function nearestBooks(ctx: AiContext, reader: Reader, bookId: string, limit: number, among?: Set<string>): Scored[] {
   const provider = embeddingProvider(ctx);
   if (!provider) return [];
-  const model = provider.config.model;
-  const vectors = vectorsFor(ctx.db, model);
+  const vectors = vectorsFor(ctx.db, provider.config.model);
   const self = vectors.get(bookId);
   if (!self) return [];
-  return rank(self, vectors, visibleIds(ctx.db, reader, model, ctx.now(), bookId), limit, 0);
+  return rank(self, vectors, among ?? comparableBooks(ctx, reader), limit + 1, 0)
+    .filter((s) => s.bookId !== bookId)
+    .slice(0, limit);
 }

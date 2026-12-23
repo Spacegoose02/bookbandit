@@ -2,8 +2,8 @@
 
 Barnaby the raccoon is BookBandit's face and its optional AI helper. He can:
 
-- **Chat with grown-ups** about the family library: recommendations from books you actually have, questions,
-  and web answers with numbered sources.
+- **Chat with grown-ups** about the family library: recommendations from books you actually have, picked to suit
+  your star ratings and shelves, questions, and web answers with numbered sources.
 - **Chat with kids** at their age level, only about books they're allowed to see, with moderation, a daily
   limit and a log their parents can read.
 - **Talk about the book you're reading without spoilers**: he only gets the text up to your position.
@@ -127,6 +127,26 @@ is on.
 Grown-ups tick **Search the web** in the chat; Barnaby searches, reads the top results (5 by default) and cites
 them as [1], [2], with the links under the answer. Safe search for grown-ups is "moderate" by default.
 
+## How he picks books in the chat
+
+Each question goes out with up to 15 library books (6 in a chat about one book), all ones that reader may open:
+
+- **What you asked for**: about two thirds are the best matches for your words. With meaning search on, books whose
+  story is close to the question count too, not only ones that share a word with it. If meaning search doesn't
+  answer within 10 seconds, he goes on with the word matches.
+- **What suits you**: the rest come from your Want to read shelf and books like the three you rated highest (4 stars
+  and up, newest first), skipping what you've finished or rated. "What should I read next?" is answered from these.
+
+He also sees your best and worst star ratings (up to 12 loved, 6 not enjoyed), the names of up to 8 of your shelves
+with the first few books on each, and, for kids, the books a grown-up picked for them. Ratings and shelves imported from Goodreads
+or StoryGraph count. Only your own are used, never someone else's, and never the text of a review. A
+book that's locked for a kid drops out of their ratings and shelves here too, and personal details are removed from
+their shelf names. All of this goes to the provider picked for the chat, so with a cloud provider it leaves the house;
+with Ollama it doesn't. The question itself also goes to the meaning-search provider.
+
+In a chat about one book, books like it stand in for the meaning search, and blurbs from the same series are left out so
+they don't spoil it. A **Story so far** recap uses none of this.
+
 ## Streaming replies
 
 Grown-ups see Barnaby's answer appear as he writes it (`POST /api/ai/chat/stream`, server-sent events). Kids' answers,
@@ -158,7 +178,7 @@ book they can't open is a 404.
 3. Indexing starts on the job runner (`ai.embed`, visible on the admin jobs page). Progress is under **Meaning
    search** in Barnaby settings. Each book's title, authors, series, genres and description (or the opening of the
    text when there's no description) become one vector in `ai_book_embeddings`. Only changed books are re-embedded.
-   New books are picked up when someone searches (at most every 10 minutes) or with **Index new and changed books**.
+   New books are picked up when someone searches or chats (at most every 10 minutes) or with **Index new and changed books**.
 
 Searching the library then also shows **"Barnaby also found, by what they're about"** under the title and author
 matches. Kids get meaning search only when Barnaby is turned on for them, and only over books they may open. The

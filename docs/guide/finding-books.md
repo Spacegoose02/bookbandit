@@ -42,7 +42,7 @@ downloader can fetch it into the inbox automatically.
 ## Barnaby, the AI helper
 
 When an admin has set up AI ([ai.md](../ai.md)), **Ask Barnaby** appears on every page. He answers
-from your own library, can search the web with sources, recommends **More like this** on book pages,
+from your own library, recommends books that suit your star ratings and shelves, can search the web with sources, recommends **More like this** on book pages,
 finds books by what they're about, and in the reader gives a spoiler-free **story so far** and
 who's who, using only the text up to your place. He can also file a request for a book you don't have.
 

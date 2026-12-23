@@ -133,7 +133,9 @@ export async function aiRoutes(app: FastifyInstance, ctx: AiContext & { runner: 
 
   app.post("/api/ai/chat", async (req) => {
     const reader = requireReader(req);
-    return chatTurn(ctx, reader, ChatBody.parse(req.body));
+    const result = await chatTurn(ctx, reader, ChatBody.parse(req.body));
+    refreshIndexIfStale();
+    return result;
   });
 
   /**
@@ -180,6 +182,7 @@ export async function aiRoutes(app: FastifyInstance, ctx: AiContext & { runner: 
       send("error", { statusCode: err.statusCode ?? 502, code: err.code ?? null, message: err.message });
     }
     reply.raw.end();
+    refreshIndexIfStale();
   });
 
   // ---- Finding books -----------------------------------------------------------

@@ -14,11 +14,12 @@ import { kidAccess, kidSettings, KID_BLOCK_MESSAGES, type KidAccess } from "./ki
 import { booksMentioned, libraryContext } from "./library-context.js";
 import { kidSafeReply, moderate, type ModerationResult } from "./moderation.js";
 import { redactPersonalDetails, stripUnlistedLinks } from "./privacy.js";
-import { systemPrompt } from "./prompts.js";
+import { namedBooks, systemPrompt } from "./prompts.js";
 import { makeProvider, type AiProvider, type ChatMessage, type ChatResult } from "./providers/index.js";
 import { webSearch, type WebSource } from "./search.js";
 import { aiConversations, aiMessageSources } from "./schema.js";
 import { chatRequestMode, getAiSettings, providerFor, type AiFeature } from "./settings.js";
+import { readerTaste } from "./taste.js";
 import { extractBookTags, fileTaggedBooks, missingRequests, requestFor, type MissingRequestView } from "./chat-requests.js";
 import { tracked } from "./usage.js";
 
@@ -148,7 +149,9 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
       searchError = (e as Error).message;
     }
   }
-  const library = libraryContext(db, reader, text, bookId ? 6 : 15);
+  // A recap is only about the book, so it doesn't need the reader's taste.
+  const taste = input.recap ? null : readerTaste(db, reader, now);
+  const library = await libraryContext(ctx, reader, text, { limit: bookId ? 6 : 15, taste, bookId: bookId ?? undefined });
 
   let bookContext: Parameters<typeof systemPrompt>[0]["book"];
   if (book) {
@@ -177,7 +180,7 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
 
   const history = recentHistory(db, conversation.id);
   const requestMode = chatRequestMode(settings, kid);
-  const system = systemPrompt({ name: reader.displayName, kid, age: access?.age ?? null, library, web, book: bookContext, today: now, requests: requestMode });
+  const system = systemPrompt({ name: reader.displayName, kid, age: access?.age ?? null, library, taste, web, book: bookContext, today: now, requests: requestMode });
   const req = { system, messages: [...history, { role: "user" as const, content: text }], maxTokens: kid ? 500 : 1000 };
   const stream = opts.onDelta && !kid && !moderating ? opts.onDelta : null;
   const result = await call(provider, feature, () => (stream ? provider.chatStream(req, stream) : provider.chat(req)));
@@ -198,7 +201,7 @@ export async function chatTurn(ctx: AiContext, reader: Reader, input: ChatInput,
   reply = tags.text || reply;
   const tagged = replyNote ? { books: [], missing: [] } : await fileTaggedBooks(db, reader, tags.books, { mode: requestMode, desk: ctx.requests });
 
-  const mentioned = replyNote ? [] : booksMentioned(reply, library);
+  const mentioned = replyNote ? [] : booksMentioned(reply, namedBooks(library, taste));
   const sources: (SourceView & { requestId?: string | null })[] = replyNote
     ? []
     : [
