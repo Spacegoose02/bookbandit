@@ -149,7 +149,7 @@ describe("reading stats", () => {
     const t = Date.now();
     const lib = f.book("Long Book", "adult", { pageCount: 300 });
     author("Margot Lindqvist", lib);
-    f.db.insert(readingProgress).values({ userId: f.ids.adult, bookId: lib, locator: { kind: "percent", percent: 1 }, percent: 1, finished: true, clientUpdatedAt: t, serverUpdatedAt: t }).run();
+    f.db.insert(readingProgress).values({ userId: f.ids.adult, bookId: lib, locator: { kind: "percent", percent: 1 }, percent: 1, finished: true, finishedAt: t, clientUpdatedAt: t, serverUpdatedAt: t }).run();
     const today = new Date(t);
     for (const [daysAgo, seconds, kind] of [
       [0, 1200, "read"],
@@ -184,7 +184,7 @@ describe("reading stats", () => {
 
   it("leaves locked books out (rule 1)", async () => {
     const t = Date.now();
-    f.db.insert(readingProgress).values({ userId: f.ids.kid, bookId: kidsBook, locator: { kind: "percent", percent: 1 }, percent: 1, finished: true, clientUpdatedAt: t, serverUpdatedAt: t }).run();
+    f.db.insert(readingProgress).values({ userId: f.ids.kid, bookId: kidsBook, locator: { kind: "percent", percent: 1 }, percent: 1, finished: true, finishedAt: t, clientUpdatedAt: t, serverUpdatedAt: t }).run();
     f.db.insert(readingHistory).values({ userId: f.ids.kid, bookId: adultBook, title: "Night Thriller", status: "read", finishedAt: t, source: "goodreads", sourceKey: "x" }).run();
     const s = (await call("kid", "GET", "/api/my/stats")).json();
     expect(s.finished.map((b: { title: string }) => b.title)).toEqual(["Dinosaur Picnic"]);
@@ -226,7 +226,7 @@ describe("notifications", () => {
     const one = f.book("Storm Over Pebble Bay", "middle_grade");
     f.db.insert(bookSeries).values({ bookId: one, seriesId: s.id, position: 1 }).run();
     const t = Date.now();
-    f.db.insert(readingProgress).values({ userId: f.ids.adult, bookId: one, locator: { kind: "percent", percent: 1 }, percent: 1, finished: true, clientUpdatedAt: t, serverUpdatedAt: t }).run();
+    f.db.insert(readingProgress).values({ userId: f.ids.adult, bookId: one, locator: { kind: "percent", percent: 1 }, percent: 1, finished: true, finishedAt: t, clientUpdatedAt: t, serverUpdatedAt: t }).run();
     const ada = author("Ada Brightwater", one);
     await call("adult", "PUT", `/api/my/authors/${ada}`);
     await list("adult");
@@ -271,5 +271,23 @@ describe("notifications", () => {
     expect((await list("parent")).items).toEqual([]);
     expect((await call("parent", "DELETE", `/api/notifications/${kidItems[0].id}`)).statusCode).toBe(204);
     expect((await list("kid")).items).toHaveLength(1);
+  });
+});
+
+describe("finish dates", () => {
+  const save = (percent: number, at: number, finished?: boolean) =>
+    call("adult", "PUT", `/api/progress/${adultBook}`, { locator: { kind: "epub", cfi: "epubcfi(/6/4!/4)", percent }, updatedAt: at, deviceName: "Web", ...(finished ? { finished } : {}) });
+  const stats = async () => (await call("adult", "GET", "/api/my/stats?year=2026")).json();
+
+  it("stay put when a finished book is opened or read again", async () => {
+    await save(1, Date.UTC(2026, 0, 10), true);
+    expect((await stats()).months[0].books).toBe(1);
+    await save(1, Date.UTC(2026, 5, 1), true);
+    await save(0.02, Date.UTC(2026, 6, 1));
+    const s = await stats();
+    expect(s.totals.books).toBe(1);
+    expect(s.months[0].books).toBe(1);
+    // It's a book in progress again, so it can be picked up from the home page.
+    expect((await call("adult", "GET", "/api/books?shelf=continue")).json().total).toBe(1);
   });
 });

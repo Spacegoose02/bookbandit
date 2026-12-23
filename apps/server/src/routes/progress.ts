@@ -18,6 +18,7 @@ import type { Db } from "../db/client.js";
 import { books, readingProgress } from "../db/schema.js";
 import { requireReader } from "../auth/plugin.js";
 import type { Reader } from "../auth/reader.js";
+import { finishedAtFor } from "../catalog/finished.js";
 import { assertCanSee, ContentLockedError, visibleBooksWhere } from "../content/lock.js";
 
 // ---------------------------------------------------------------------------
@@ -118,10 +119,12 @@ export async function progressRoutes(app: FastifyInstance, opts: { db: Db }) {
       return { bookId, status: "stale", progress: toProgressRecord(current) };
     }
     const percent = body.percent ?? locatorPercent(body.locator);
+    const finished = body.finished ?? percent >= 0.99;
     const values = {
       locator: body.locator,
       percent,
-      finished: body.finished ?? percent >= 0.99,
+      finished,
+      finishedAt: finishedAtFor(current, finished, clientUpdatedAt),
       deviceName: body.deviceName,
       clientUpdatedAt,
       serverUpdatedAt: now,

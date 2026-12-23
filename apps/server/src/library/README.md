@@ -38,6 +38,10 @@ and Open Library. ISBN first, then title + author with a plausibility check. Tur
 A scan runs when the server starts (`LIBRARY_SCAN_ON_START=false` turns it off; it's skipped
 when `BOOKS_DIR` is missing or empty) and whenever an admin calls `POST /api/admin/library/scan`.
 
+A scan with `BOOKS_DIR` missing or empty while books are known fails and changes nothing: the drive is
+probably not mounted. When single files go, their book stays, and the same file coming back (by hash)
+rejoins it (`removed_files`).
+
 ## Admin API (all `requireAdmin`)
 
 | Method | Path | What |

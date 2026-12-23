@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
+import { bedtimeStatus } from "@bookbandit/shared";
 import { books, readingSessions } from "../src/db/schema.js";
+import { getBedtime, saveBedtime } from "../src/rewards/service.js";
 import { family, type Family } from "./helpers.js";
 
 let f: Family;
@@ -89,5 +91,42 @@ describe("GET /api/reading/stats", () => {
     const body = (await stats("parent", `?userId=${f.ids.kid}`)).json();
     expect(body.books).toEqual([]);
     expect(body.totalSeconds).toBe(180);
+  });
+});
+
+describe("time read offline", () => {
+  const HOUR = 3_600_000;
+  const total = async () => (await stats("kid", "?days=7")).json().totalSeconds;
+
+  it("counts on the day it was read, and only once", async () => {
+    const at = Date.now() - 48 * HOUR;
+    const body = { sessionId: randomUUID(), bookId: kidsBook, seconds: 300, at };
+    expect((await beat("kid", body)).json().counted).toBe(300);
+    expect((await beat("kid", body)).json().counted).toBe(0); // the reply got lost and it was sent again
+    expect((await beat("kid", { ...body, sessionId: randomUUID() })).json().counted).toBe(0); // same minutes, new id
+    const row = f.db.select().from(readingSessions).where(eq(readingSessions.id, body.sessionId)).get()!;
+    expect(row).toMatchObject({ startedAt: at - 300_000, lastBeatAt: at, seconds: 300 });
+    expect((await beat("kid", { ...body, sessionId: randomUUID(), at: at + 300_000 })).json().counted).toBe(300);
+    expect(await total()).toBe(600);
+  });
+
+  it("ignores very old time and clamps a clock in the future", async () => {
+    expect((await beat("kid", { sessionId: randomUUID(), bookId: kidsBook, seconds: 60, at: Date.now() - 40 * 24 * HOUR })).json().counted).toBe(0);
+    const id = randomUUID();
+    await beat("kid", { sessionId: id, bookId: kidsBook, seconds: 60, at: Date.now() + 5 * HOUR });
+    expect(f.db.select().from(readingSessions).where(eq(readingSessions.id, id)).get()!.lastBeatAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("is a 404 for a locked book", async () => {
+    expect((await beat("kid", { sessionId: randomUUID(), bookId: adultBook, seconds: 60, at: Date.now() - HOUR })).statusCode).toBe(404);
+  });
+
+  it("doesn't count reading during a kid's bedtime", async () => {
+    const at = Date.now() - 53 * HOUR;
+    const minute = (ms: number) => Math.floor((ms % 86_400_000) / 60_000);
+    saveBedtime(f.db, f.ids.kid, { enabled: true, startMinute: minute(at - HOUR), endMinute: minute(at + HOUR), weekendStartMinute: null, timeZone: "UTC" }, f.ids.parent);
+    expect(bedtimeStatus(getBedtime(f.db, f.ids.kid), at).active).toBe(true);
+    // It isn't bedtime now, when it's sent.
+    expect((await beat("kid", { sessionId: randomUUID(), bookId: kidsBook, seconds: 60, at })).json().counted).toBe(0);
   });
 });

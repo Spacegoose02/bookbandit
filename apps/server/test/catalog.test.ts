@@ -278,3 +278,16 @@ describe("GET /api/shelves", () => {
     expect((await app.inject({ method: "GET", url: "/api/shelves" })).statusCode).toBe(401);
   });
 });
+
+describe("search words", () => {
+  it("match in any order across title, author and series, behind the content lock", async () => {
+    const [saga] = db.insert(series).values({ name: "Moonlight Saga" }).returning().all();
+    db.insert(bookSeries).values([{ bookId: ids["Dinosaur Picnic"]!, seriesId: saga!.id, position: 1 }, { bookId: ids["Night Thriller"]!, seriesId: saga!.id, position: 2 }]).run();
+    const search = async (who: string, q: string) =>
+      ((await app.inject({ url: `/api/books?q=${encodeURIComponent(q)}`, headers: { "remote-email": who } })).json().items as { title: string }[]).map((b) => b.title);
+    expect(await search(KID, "picnic  dinosaur")).toContain("Dinosaur Picnic");
+    expect(await search(DAD, "saga moonlight")).toEqual(["Dinosaur Picnic", "Night Thriller"]);
+    expect(await search(KID, "saga moonlight")).toEqual(["Dinosaur Picnic"]);
+    expect(await search(DAD, "dinosaur nowhere")).toEqual([]);
+  });
+});

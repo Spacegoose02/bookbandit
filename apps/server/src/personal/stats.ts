@@ -9,7 +9,7 @@
  * Self only: kids have their own minutes, goals and badges, which parents already see.
  */
 import type { FastifyInstance } from "fastify";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.js";
 import { authors, bookAuthors, books, readingProgress, readingSessions } from "../db/schema.js";
@@ -75,11 +75,11 @@ export function finishedBooks(db: Db, reader: Reader): FinishedBook[] {
       publishedYear: books.publishedYear,
       kindleOnly: books.kindleOnly,
       pages: books.pageCount,
-      finishedAt: readingProgress.clientUpdatedAt,
+      finishedAt: sql<number>`${readingProgress.finishedAt}`,
     })
     .from(readingProgress)
     .innerJoin(books, eq(books.id, readingProgress.bookId))
-    .where(and(eq(readingProgress.userId, reader.userId), eq(readingProgress.finished, true), visibleBooksWhere(reader)))
+    .where(and(eq(readingProgress.userId, reader.userId), isNotNull(readingProgress.finishedAt), visibleBooksWhere(reader)))
     .all();
 
   // Imported history: rows linked to a library book must pass the lock; unlinked rows are the

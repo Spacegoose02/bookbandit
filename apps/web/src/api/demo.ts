@@ -209,7 +209,7 @@ export const demoApi: Api = {
   },
   async books(query) {
     const me = who();
-    const q = (query.get("q") ?? "").toLowerCase();
+    const words = (query.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     const author = query.get("author") ?? "";
     const from = Number(query.get("yearFrom") ?? -Infinity);
     const to = Number(query.get("yearTo") ?? Infinity);
@@ -218,7 +218,7 @@ export const demoApi: Api = {
     const sort = query.get("sort") ?? "title";
     let list = visible(me).filter(
       (b) =>
-        (!q || b.title.toLowerCase().includes(q) || b.authors?.some((a) => a.name.toLowerCase().includes(q))) &&
+        words.every((w) => [b.title, ...(b.authors ?? []).map((a) => a.name), ...(b.series ?? []).map((s) => s.name)].some((t) => t.toLowerCase().includes(w))) &&
         (!author || b.authors?.some((a) => a.id === author)) &&
         (b.publishedYear == null || (b.publishedYear >= from && b.publishedYear <= to)) &&
         (!ratings.length || ratings.includes(b.rating ?? "adult")) &&

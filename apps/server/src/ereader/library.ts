@@ -9,6 +9,7 @@ import type { Db } from "../db/client.js";
 import { bookFiles, books, readingProgress } from "../db/schema.js";
 import type { Reader } from "../auth/reader.js";
 import { assertCanSee, ContentLockedError, visibleBooksWhere } from "../content/lock.js";
+import { finishedAtFor } from "../catalog/finished.js";
 import { insideRoot } from "../library/serve.js";
 
 export type BookRow = typeof books.$inferSelect;
@@ -69,10 +70,12 @@ export function mirrorProgress(db: Db, userId: string, bookId: string, p: Mirror
     .get();
   if (current && current.clientUpdatedAt >= clientUpdatedAt) return false;
   const percent = Math.min(1, Math.max(0, Number.isFinite(p.percent) ? p.percent : 0));
+  const finished = p.finished ?? percent >= 0.99;
   const values = {
     locator: p.locator,
     percent,
-    finished: p.finished ?? percent >= 0.99,
+    finished,
+    finishedAt: finishedAtFor(current, finished, clientUpdatedAt),
     deviceName: p.deviceName.slice(0, 80),
     clientUpdatedAt,
     serverUpdatedAt: now,

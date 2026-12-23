@@ -26,6 +26,7 @@ import {
   devices,
   kidShelf,
   readingProgress,
+  removedFiles,
   series,
   tags,
   users,
@@ -412,7 +413,16 @@ export function mergeBooks(db: Db, id: string, intoId: string): void {
           .where(and(eq(readingProgress.userId, p.userId), eq(readingProgress.bookId, intoId)))
           .run();
       }
+      // Finished in either copy: keep the first finish date.
+      const finishes = [p.finishedAt, existing?.finishedAt].filter((t): t is number => t != null);
+      if (existing && finishes.length) {
+        tx.update(readingProgress)
+          .set({ finishedAt: Math.min(...finishes) })
+          .where(and(eq(readingProgress.userId, p.userId), eq(readingProgress.bookId, intoId)))
+          .run();
+      }
     }
+    tx.update(removedFiles).set({ bookId: intoId }).where(eq(removedFiles.bookId, id)).run();
     tx.update(bookmarks).set({ bookId: intoId, updatedAt: Date.now() }).where(eq(bookmarks.bookId, id)).run();
     tx.update(aiMessages).set({ bookId: intoId }).where(eq(aiMessages.bookId, id)).run();
     moveAudioToBook(tx, id, intoId); // ws/audio: audiobooks, listening positions and bookmarks

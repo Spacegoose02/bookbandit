@@ -7,7 +7,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { mkdir, readdir, rename, rm } from "node:fs/promises";
+import { mkdir, rename, rm } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import { CONTENT_RATINGS } from "@bookbandit/shared";
@@ -18,6 +18,7 @@ import { requireAdmin } from "../auth/plugin.js";
 import type { LookupOptions } from "../metadata/lookup.js";
 import { LibraryService } from "./service.js";
 import { enrichBook } from "./enrich.js";
+import { hasEntries } from "./walk.js";
 import { insideRoot, serveRoutes } from "./serve.js";
 import { comicRoutes } from "./comics.js";
 import { rejectAudiobookFiles } from "../audio/files.js";
@@ -388,12 +389,4 @@ export async function libraryRoutes(app: FastifyInstance, opts: LibraryRouteOpti
     }));
     return { sameFile, sameWork };
   });
-}
-
-async function hasEntries(dir: string): Promise<boolean> {
-  try {
-    return (await readdir(dir)).some((n) => !n.startsWith("."));
-  } catch {
-    return false;
-  }
 }

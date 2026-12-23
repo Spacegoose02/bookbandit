@@ -123,6 +123,8 @@ export interface ReadingHeartbeat {
   seconds: number;
   kind?: "read" | "listen";
   deviceName?: string;
+  /** Read offline, sent later: when this stretch ended (ms). */
+  at?: number;
 }
 
 export const httpApi: Api = {

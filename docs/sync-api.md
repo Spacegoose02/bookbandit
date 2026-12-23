@@ -25,7 +25,8 @@ once a day, and use `since` in between.
 
 Newest wins by the device clock, so an offline tablet uploading later can't overwrite a newer
 position. Device times in the future are clamped to the server clock. `percent` defaults to what
-the locator implies and `finished` defaults to `percent >= 0.99`.
+the locator implies and `finished` defaults to `percent >= 0.99`. The server keeps the first finish date
+(`finished_at`) for stats, so opening or re-reading a finished book doesn't move or erase it.
 
 ## Bookmarks, highlights, stickers
 
@@ -59,7 +60,7 @@ heartbeats about once a minute (the web reader does this in `apps/web/src/reader
 
 | Route | What it does |
 | --- | --- |
-| `POST /api/reading/heartbeat` | `{ sessionId (client UUID), bookId, seconds 1–300, kind: "read" \| "listen", deviceName? }`. Adds time to the session, creating it on the first beat (201, later 200). The server counts at most the wall-clock time since the session's last beat plus 5 s, so a client can't inflate it; the response's `counted` says how much was kept. A book the reader can't see is 404; a session id that belongs to another reader or book is 409. |
+| `POST /api/reading/heartbeat` | `{ sessionId (client UUID), bookId, seconds 1–300, kind: "read" \| "listen", deviceName?, at? }`. `at` (ISO 8601 or ms) is for time read offline and sent later: when that stretch ended. It is a whole session of its own (a repeat of the id counts 0), counts on the day it was read, leaves out minutes already counted by other sessions and a kid's bedtime, and is ignored after 30 days. Adds time to the session, creating it on the first beat (201, later 200). The server counts at most the wall-clock time since the session's last beat plus 5 s, so a client can't inflate it; the response's `counted` says how much was kept. A book the reader can't see is 404; a session id that belongs to another reader or book is 409. |
 | `GET /api/reading/stats?userId=&days=&utcOffset=` | Totals for the last `days` (1–90, default 7). `userId` defaults to the caller; a linked parent or a same-household admin may ask about a kid. Returns `{ user, totalSeconds, streakDays, days: [{ date, readSeconds, listenSeconds }], books: [{ id, title, coverPath, seconds }] }`. `utcOffset` is the viewer's offset in minutes (as `-new Date().getTimezoneOffset()`) so days split at local midnight. |
 
 Books in `books` are filtered as both the subject and the viewer, so a book re-rated above a kid's

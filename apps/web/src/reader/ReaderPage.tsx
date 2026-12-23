@@ -109,7 +109,7 @@ export function ReaderPage() {
     let disposed = false;
     const sync = new ProgressSync(api, id, { deviceName: deviceName(), store: localStorage });
     syncRef.current = sync;
-    const timer = new ReadingTimer(api, id, { deviceName: deviceName() });
+    const timer = new ReadingTimer(api, id, { userId: me.id, store: localStorage, deviceName: deviceName() });
     const touch = () => timer.touch();
     document.addEventListener("pointerdown", touch);
     document.addEventListener("keydown", touch);

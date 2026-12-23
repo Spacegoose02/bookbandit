@@ -11,6 +11,15 @@ export interface DiskFile {
   mtimeMs: number;
 }
 
+/** False when `dir` is missing or holds nothing but hidden files, e.g. a drive that isn't mounted. */
+export async function hasEntries(dir: string): Promise<boolean> {
+  try {
+    return (await readdir(dir)).some((n) => !n.startsWith("."));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Every book file under `root`. Hidden files and folders (".rejected", ".stfolder", "._x.epub")
  * are skipped, as are symlinks, so a link loop can't hang a scan.

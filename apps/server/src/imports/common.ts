@@ -2,6 +2,7 @@
  * Shared pieces for every importer: the dry-run report, the "write or roll back" transaction,
  * matching outside file paths to scanned files, collections, progress and history writes.
  */
+import { finishedAtFor } from "../catalog/finished.js";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { ReadingLocator } from "@bookbandit/shared";
 import type { Db } from "../db/client.js";
@@ -363,6 +364,7 @@ export function importProgress(
     locator: p.locator ?? startLocator(tx, bookId, percent),
     percent,
     finished: p.finished,
+    finishedAt: finishedAtFor(current, p.finished, Math.min(p.at, now)),
     deviceName: p.deviceName.slice(0, 80),
     clientUpdatedAt: Math.min(p.at, now),
     serverUpdatedAt: now,

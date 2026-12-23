@@ -9,7 +9,7 @@ locked books never appear in lists or counts, and opening one directly returns 4
 
 | Param | Meaning |
 | --- | --- |
-| `q` | Matches title or author name (case-insensitive, `%` and `_` are literal) |
+| `q` | Every word must match the title, an author or a series name, in any order (case-insensitive, `%` and `_` are literal) |
 | `author` | Author id |
 | `yearFrom`, `yearTo` | Published year range, inclusive |
 | `ratings` | Comma list, e.g. `kids,middle_grade`. Only narrows: it can never show more than the reader's limit |
